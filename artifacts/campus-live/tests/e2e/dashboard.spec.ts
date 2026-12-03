@@ -185,8 +185,6 @@ test("administrator dashboard data, navigation, and theme controls fit desktop a
   await page.getByTestId("link-nav-live-classes").click();
   await expect(page).toHaveURL(/\/live\/sessions$/);
   await page.getByTestId("link-nav-overview").click();
-  await page.getByRole("link", { name: /Browse smartboards/ }).click();
-  await expect(page).toHaveURL(/\/boards\/templates$/);
 
   await page.getByTestId("link-nav-overview").click();
   await page.setViewportSize(mobile);
@@ -220,8 +218,6 @@ test("administrator dashboard data, navigation, and theme controls fit desktop a
   await expect(page).toHaveURL(/\/live\/sessions$/);
   await page.getByTestId("button-open-navigation").click();
   await page.getByTestId("link-nav-overview").click();
-  await page.getByRole("link", { name: /Browse smartboards/ }).click();
-  await expect(page).toHaveURL(/\/boards\/templates$/);
 });
 
 test("teacher navigation stays role-aware and theme control remains reachable on mobile", async ({ page }) => {

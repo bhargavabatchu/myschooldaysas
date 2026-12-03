@@ -267,41 +267,142 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
           ? 'No balance due'
           : 'No invoices yet';
 
+  const academicsCards = [
+    {
+      label: 'Assignments',
+      href: '/learning',
+      subtitle: assignmentDetail,
+      value: assignmentValue,
+      icon: BookOpen,
+      tone: 'bg-[hsl(var(--brand-mint))] text-[hsl(var(--brand-mint-ink))]',
+      testId: 'student-assignment-value',
+    },
+    {
+      label: 'Attendance',
+      href: '/attendance',
+      subtitle: attendanceDetail,
+      value: attendanceValue,
+      icon: CalendarDays,
+      tone: 'bg-[hsl(var(--status-good-bg))] text-[hsl(var(--brand-mint-ink))]',
+      testId: 'student-attendance-value',
+    },
+    {
+      label: 'Time Table',
+      href: '/timetable',
+      subtitle: currentSlot
+        ? `Now: ${currentSlot.subjectName}`
+        : nextSlot
+          ? `Next: ${nextSlot.subjectName} at ${formatTime(nextSlot.startTime)}`
+          : todaySlots.length
+            ? `${todaySlots.length} period${todaySlots.length === 1 ? '' : 's'} today`
+            : 'Class period schedule',
+      value: null,
+      icon: Clock3,
+      tone: 'bg-[hsl(var(--secondary))] text-[hsl(var(--primary))]',
+      testId: null,
+    },
+    {
+      label: 'Exam Reports',
+      href: '/results',
+      subtitle: resultsDetail,
+      value: resultsValue,
+      icon: FileText,
+      tone: 'bg-[hsl(var(--accent)/.16)] text-[hsl(var(--foreground))]',
+      testId: 'student-results-value',
+    },
+    {
+      label: 'Fees',
+      href: '/fees',
+      subtitle: feesDetail,
+      value: feesValue,
+      icon: CreditCard,
+      tone: 'bg-[hsl(var(--accent)/.16)] text-[hsl(var(--foreground))]',
+      testId: 'student-fees-value',
+    },
+    {
+      label: 'Announcements',
+      href: '/announcements',
+      subtitle: unreadAnnouncements.length
+        ? `${unreadAnnouncements.length} unread update${unreadAnnouncements.length === 1 ? '' : 's'}`
+        : 'You’re up to date',
+      value: null,
+      icon: Radio,
+      tone: 'bg-[hsl(var(--muted))] text-[hsl(var(--foreground))]',
+      testId: null,
+    },
+    {
+      label: 'School Calendar',
+      href: '/calendar',
+      subtitle: nextCalendarEvent ? nextCalendarEvent.title : 'Upcoming events & holidays',
+      value: null,
+      icon: Activity,
+      tone: 'bg-[hsl(var(--brand-mint))] text-[hsl(var(--brand-mint-ink))]',
+      testId: null,
+    },
+    {
+      label: 'Highlights',
+      href: '/highlights',
+      subtitle: 'School photos & moments',
+      value: null,
+      icon: Lightbulb,
+      tone: 'bg-[hsl(var(--secondary))] text-[hsl(var(--primary))]',
+      testId: null,
+    },
+  ];
+
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 pb-3 md:space-y-6" data-testid="student-overview-dashboard">
-      <header className="flex items-center justify-between gap-3 md:hidden">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]">
-            <GraduationCap size={22} strokeWidth={1.8} />
+    <div className="mx-auto w-full max-w-6xl space-y-5 pb-3 md:space-y-8" data-testid="student-overview-dashboard">
+      <section
+        className="relative overflow-hidden rounded-[24px] bg-[hsl(var(--brand-forest))] p-5 text-[hsl(var(--brand-inverse))] shadow-sm md:p-7"
+        aria-label="Student welcome"
+        data-testid="student-hero-card"
+      >
+        <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full border border-white/10" />
+        <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full border border-white/10" />
+        <div className="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-white/5" />
+        <div className="relative flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/12 text-[hsl(var(--brand-inverse))]">
+              <GraduationCap size={22} strokeWidth={1.8} />
+            </div>
+            <div className="min-w-0">
+              <p className="m-0 truncate text-[13px] font-extrabold tracking-tight">{SCHOOL_NAME}</p>
+              <p className="m-0 mt-0.5 text-[9px] font-bold uppercase tracking-[.16em] text-white/60">{PLATFORM_NAME}</p>
+            </div>
+          </div>
+          <Link
+            href="/announcements"
+            aria-label={`Open announcements${unreadAnnouncements.length ? `, ${unreadAnnouncements.length} unread` : ''}`}
+            className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/12 text-[hsl(var(--brand-inverse))] transition active:scale-95"
+          >
+            <Bell size={17} strokeWidth={1.8} />
+            {unreadAnnouncements.length > 0 && (
+              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[hsl(var(--brand-accent))] px-1 text-[9px] font-extrabold text-[hsl(var(--brand-forest))]">
+                {unreadAnnouncements.length > 9 ? '9+' : unreadAnnouncements.length}
+              </span>
+            )}
+          </Link>
+        </div>
+        <div className="relative mt-7 flex items-center gap-3">
+          <div className="grid h-13 w-13 shrink-0 place-items-center rounded-full border-2 border-white/25 bg-[hsl(var(--brand-mint))] text-[15px] font-extrabold text-[hsl(var(--brand-mint-ink))] shadow-sm">
+            {initials(studentName)}
           </div>
           <div className="min-w-0">
-            <p className="m-0 truncate text-[13px] font-extrabold">{SCHOOL_NAME}</p>
-            <p className="m-0 mt-0.5 text-[9px] font-bold uppercase tracking-[.16em] text-[hsl(var(--muted-foreground))]">{PLATFORM_NAME}</p>
+            <p className="m-0 text-[10px] font-bold uppercase tracking-[.14em] text-white/60">
+              {clock?.dateLabel ?? 'Your school day'}
+            </p>
+            <h1 className="display m-0 mt-1 truncate text-[22px] font-extrabold leading-tight tracking-[-.03em] md:text-[28px]">
+              {clock?.greeting ?? 'Welcome'}, {firstName}.
+            </h1>
           </div>
         </div>
-        <Link
-          href="/announcements"
-          aria-label="Open announcements"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--card))] text-[hsl(var(--foreground))]"
-        >
-          <Bell size={17} strokeWidth={1.8} />
-        </Link>
-      </header>
-
-      <section className="flex items-center gap-3 md:rounded-2xl md:border md:border-[hsl(var(--border))] md:bg-[hsl(var(--card))] md:p-5" aria-label="Student welcome">
-        <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full border-2 border-[hsl(var(--card))] bg-[hsl(var(--brand-mint))] text-sm font-extrabold text-[hsl(var(--brand-mint-ink))] shadow-sm">
-          {initials(studentName)}
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="m-0 text-[10px] font-bold uppercase tracking-[.12em] text-[hsl(var(--muted-foreground))]">
-            {clock?.dateLabel ?? 'Your school day'}
-          </p>
-          <h1 className="display m-0 mt-1 truncate text-[21px] font-extrabold leading-tight tracking-[-.04em] md:text-[28px]">
-            {clock?.greeting ?? 'Welcome'}, {firstName}.
-          </h1>
-          <p className="m-0 mt-1 truncate text-[11px] text-[hsl(var(--muted-foreground))]">
-            {sections.isLoading ? 'Loading your class…' : sectionLabel}
-          </p>
+        <div className="relative mt-4 flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-white/12 px-3 py-1.5 text-[10px] font-bold tracking-tight">
+            {sections.isLoading ? 'Loading class…' : sectionLabel}
+          </span>
+          <span className="rounded-full bg-white/12 px-3 py-1.5 text-[10px] font-bold tracking-tight">
+            {assignmentValue === 'Loading' ? 'Assignments loading…' : `${pendingAssignmentCount} pending assignment${pendingAssignmentCount === 1 ? '' : 's'}`}
+          </span>
         </div>
       </section>
 
@@ -322,125 +423,35 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
         </section>
       )}
 
-      <section
-        className="relative overflow-hidden rounded-[20px] bg-[hsl(var(--brand-forest))] p-5 text-[hsl(var(--brand-inverse))] shadow-sm md:p-6"
-        aria-label="Assignment progress"
-      >
-        <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full border border-white/10" />
-        <div className="pointer-events-none absolute -right-4 -top-4 h-24 w-24 rounded-full border border-white/10" />
-        <div className="relative flex items-center justify-between gap-4">
-          <div className="min-w-0 flex-1">
-            <p className="m-0 flex items-center gap-2 text-[9px] font-bold uppercase tracking-[.18em] text-[hsl(var(--classroom-ready))]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--brand-accent))]" />
-              Your learning journey
-            </p>
-            <h2 className="display mb-0 mt-2 max-w-[190px] text-[19px] font-extrabold leading-tight">
-              {assignmentProgress === null ? 'Ready for what’s next?' : 'Keep your learning moving.'}
-            </h2>
-          </div>
-          {assignmentProgress !== null && (
-            <div
-              role="progressbar"
-              aria-label="Published assignments submitted"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={assignmentProgress}
-              className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-full"
-              style={{
-                background: `conic-gradient(hsl(var(--brand-accent)) 0deg ${assignmentProgress * 3.6}deg, hsl(var(--brand-inverse) / .18) ${assignmentProgress * 3.6}deg 360deg)`,
-              }}
-            >
-              <div className="grid h-[54px] w-[54px] place-items-center rounded-full bg-[hsl(var(--brand-forest))] text-[16px] font-extrabold tabular-nums">
-                {assignmentProgress}%
-              </div>
-            </div>
-          )}
-        </div>
-        <div className="relative mt-4 border-t border-white/15 pt-3">
-          {assignments.isLoading ? (
-            <p className="m-0 text-[10px] text-white/70">Checking your assignments…</p>
-          ) : assignments.isError ? (
-            <button className="m-0 text-left text-[10px] font-semibold text-white underline underline-offset-2" onClick={() => assignments.refetch()}>
-              Couldn’t load assignments. Tap to retry.
-            </button>
-          ) : assignmentProgress === null ? (
-            <p className="m-0 text-[10px] text-white/70">Published assignments will appear here when they’re shared with you.</p>
-          ) : (
-            <div className="flex items-center justify-between gap-3 text-[10px]">
-              <span className="text-white/70">Assignments submitted</span>
-              <span className="font-bold">{submittedAssignments} of {publishedAssignments.length}</span>
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-3" aria-label="Your school snapshot" data-testid="student-insight-cards">
-        <Link href="/attendance" className="surface flex min-h-[112px] items-start gap-3 p-3.5 transition hover:border-[hsl(var(--primary)/.35)] md:p-4" aria-label={`Attendance: ${attendanceValue}. ${attendanceDetail}`}>
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[hsl(var(--brand-mint))] text-[hsl(var(--brand-mint-ink))]"><CalendarDays size={17}/></span>
-          <span className="min-w-0">
-            <span className="block text-[9px] font-bold uppercase tracking-[.12em] text-[hsl(var(--muted-foreground))]">Attendance</span>
-            <span className={`mt-1 block truncate font-extrabold tracking-tight ${attendanceValue.length > 8 ? 'text-[13px]' : 'text-[21px]'}`} data-testid="student-attendance-value">{attendanceValue}</span>
-            <span className="mt-1 block text-[9px] leading-relaxed text-[hsl(var(--muted-foreground))]">{attendanceDetail}</span>
-          </span>
-        </Link>
-        <Link href="/learning" className="surface flex min-h-[112px] items-start gap-3 p-3.5 transition hover:border-[hsl(var(--primary)/.35)] md:p-4" aria-label={`Assignments: ${assignmentValue}. ${assignmentDetail}`}>
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[hsl(var(--secondary))] text-[hsl(var(--primary))]"><FileText size={17}/></span>
-          <span className="min-w-0">
-            <span className="block text-[9px] font-bold uppercase tracking-[.12em] text-[hsl(var(--muted-foreground))]">Assignments</span>
-            <span className={`mt-1 block truncate font-extrabold tracking-tight ${assignmentValue.length > 8 ? 'text-[13px]' : 'text-[21px]'}`} data-testid="student-assignment-value">{assignmentValue}</span>
-            <span className="mt-1 block text-[9px] leading-relaxed text-[hsl(var(--muted-foreground))]">{assignmentDetail}</span>
-          </span>
-        </Link>
-        <Link href="/results" className="surface flex min-h-[112px] items-start gap-3 p-3.5 transition hover:border-[hsl(var(--primary)/.35)] md:p-4" aria-label={`Latest result: ${resultsValue}. ${resultsDetail}`}>
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[hsl(var(--accent)/.16)] text-[hsl(var(--foreground))]"><GraduationCap size={17}/></span>
-          <span className="min-w-0">
-            <span className="block text-[9px] font-bold uppercase tracking-[.12em] text-[hsl(var(--muted-foreground))]">Latest result</span>
-            <span className={`mt-1 block truncate font-extrabold tracking-tight ${resultsValue.length > 8 ? 'text-[13px]' : 'text-[21px]'}`} data-testid="student-results-value">{resultsValue}</span>
-            <span className="mt-1 block truncate text-[9px] leading-relaxed text-[hsl(var(--muted-foreground))]">{resultsDetail}</span>
-          </span>
-        </Link>
-        <Link href="/fees" className="surface flex min-h-[112px] items-start gap-3 p-3.5 transition hover:border-[hsl(var(--primary)/.35)] md:p-4" aria-label={`Fee balance: ${feesValue}. ${feesDetail}`}>
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[hsl(var(--accent)/.16)] text-[hsl(var(--foreground))]"><CreditCard size={17}/></span>
-          <span className="min-w-0">
-            <span className="block text-[9px] font-bold uppercase tracking-[.12em] text-[hsl(var(--muted-foreground))]">Fee balance</span>
-            <span className={`mt-1 block truncate font-extrabold tracking-tight ${feesValue.length > 8 ? 'text-[13px]' : 'text-[21px]'}`} data-testid="student-fees-value">{feesValue}</span>
-            <span className="mt-1 block text-[9px] leading-relaxed text-[hsl(var(--muted-foreground))]">{feesDetail}</span>
-          </span>
-        </Link>
-      </section>
-
-      <section className="md:hidden" aria-label="Quick access">
-        <div className="grid grid-cols-5 gap-2">
-          {[
-            { label: 'Timetable', href: '/timetable', icon: CalendarDays, tone: 'bg-[hsl(var(--brand-mint))] text-[hsl(var(--brand-mint-ink))]' },
-            { label: 'Learning', href: '/learning', icon: BookOpen, tone: 'bg-[hsl(var(--secondary))] text-[hsl(var(--primary))]' },
-            { label: 'Results', href: '/results', icon: FileText, tone: 'bg-[hsl(var(--accent)/.16)] text-[hsl(var(--foreground))]' },
-            { label: 'Updates', href: '/announcements', icon: Radio, tone: 'bg-[hsl(var(--muted))] text-[hsl(var(--foreground))]' },
-            { label: 'Highlights', href: '/highlights', icon: Activity, tone: 'bg-[hsl(var(--brand-mint))] text-[hsl(var(--brand-mint-ink))]' },
-          ].map(({ label, href, icon: Icon, tone }) => (
+      <section aria-labelledby="student-academics-title">
+        <h2
+          id="student-academics-title"
+          className="m-0 mb-2.5 text-[11px] font-extrabold uppercase tracking-[.18em] text-[hsl(var(--muted-foreground))]"
+        >
+          Academics
+        </h2>
+        <div className="grid gap-2.5 md:grid-cols-2">
+          {academicsCards.map(({ label, href, subtitle, value, icon: Icon, tone, testId }) => (
             <Link
               key={href}
               href={href}
-              className="flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-1.5 py-3 text-center transition active:scale-[.98]"
+              className="flex items-center gap-3.5 rounded-[20px] border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-4 transition hover:border-[hsl(var(--primary)/.35)] active:scale-[.99]"
+              aria-label={`${label}: ${subtitle}`}
             >
-              <span className={`grid h-10 w-10 place-items-center rounded-[14px] ${tone}`}><Icon size={18} strokeWidth={1.9} /></span>
-              <span className="text-[9px] font-bold leading-tight">{label}</span>
+              <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-[16px] ${tone}`}>
+                <Icon size={20} strokeWidth={1.9} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] font-extrabold tracking-tight">{label}</span>
+                <span className="mt-1 block truncate text-[11px] leading-relaxed text-[hsl(var(--muted-foreground))]">
+                  {value ? `${value} · ${subtitle}` : subtitle}
+                  {testId && <span data-testid={testId} className="hidden">{value}</span>}
+                </span>
+              </span>
+              <ChevronRight size={17} className="shrink-0 text-[hsl(var(--muted-foreground))]" />
             </Link>
           ))}
         </div>
-      </section>
-
-      <section className="md:hidden" aria-label="Fees and receipts">
-        <Link href="/fees" className="surface flex items-center gap-3 p-3.5 transition active:scale-[.99]">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-[hsl(var(--secondary))] text-[hsl(var(--primary))]">
-            <CreditCard size={18} strokeWidth={1.9} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[11px] font-extrabold">Fees &amp; receipts</span>
-            <span className="mt-1 block text-[9px] leading-relaxed text-[hsl(var(--muted-foreground))]">View invoices and payment status for your account.</span>
-          </span>
-          <ChevronRight size={16} className="shrink-0 text-[hsl(var(--muted-foreground))]" />
-        </Link>
       </section>
 
       <div className="grid gap-5 lg:grid-cols-[1.15fr_.85fr]">

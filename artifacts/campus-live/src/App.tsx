@@ -17,7 +17,7 @@ import type { AcademicYear, BoardConfig, BoardTemplate, BoardTemplateInput, Live
 import {
   Activity, ArrowDown, ArrowRight, ArrowUpRight, Award, BookOpen, CalendarDays, Check, ChevronDown, ClipboardList,
   ChevronLeft, ChevronRight, CircleAlert, Clock3, DoorOpen, GraduationCap, LayoutDashboard,
-  Library, LoaderCircle, LogOut, Menu, Moon, Plus, Radio, Search, Settings2, ShieldCheck,
+  LoaderCircle, LogOut, Menu, Moon, Plus, Radio, Search, Settings2, ShieldCheck,
   Sun, Users, Video, X, CalendarCheck,
   CreditCard, UserRound, KeyRound, ArrowRightLeft, Download,
 } from 'lucide-react';
@@ -323,7 +323,6 @@ function AppShell({
       { label: 'Attendance', href: '/attendance', icon: CalendarCheck },
       { label: 'Timetable', href: '/timetable', icon: CalendarCheck },
       { label: 'Academic calendar', href: '/calendar', icon: CalendarDays },
-      { label: 'Smartboards', href: '/boards/templates', icon: Library },
     ] },
     ...(isAdmin || user.roles.includes('parent') || user.roles.includes('student') ? [{ label: 'Finance', items: [
       { label: 'Fees', href: '/fees', icon: CreditCard },
@@ -913,11 +912,6 @@ function DashboardPage({ roles, userName, requestedAcademicYear }: { roles: stri
             >{activityExpanded ? 'Show fewer' : `Show all ${Math.min(data.recentActivity.length, 8)} recent`}</button>}
           </section>
         </div>
-        <section className="dashboard-toolband" aria-label="Learning tools">
-          <div className="dashboard-toolband-mark"><BookOpen size={21}/></div>
-          <div className="dashboard-toolband-copy"><span>THE CLASSROOM, READY WHEN YOU ARE</span><strong>Bring the lesson to life.</strong><p>Open a shared board and pick up where the school day is.</p></div>
-          <Link href="/boards/templates" className="dashboard-community-link">Browse smartboards <ArrowRight size={15}/></Link>
-        </section>
         <footer className="dashboard-footer"><BookOpen size={14}/><span>Learning, belonging, becoming.</span><span className="dashboard-footer-rule"/><span>{SCHOOL_NAME.toUpperCase()}</span></footer>
       </div>}
     </QueryState>
@@ -1278,7 +1272,6 @@ function AdminConsolePage({ user }: { user: { name: string; email: string; orgId
       { title: "Announcements", description: "School and class announcements.", href: "/announcements" },
       { title: "Highlights", description: "School highlights with photos.", href: "/highlights" },
       { title: "Live classes", description: "Schedule and run live classrooms.", href: "/live/sessions" },
-      { title: "Smartboards", description: "Board templates for classrooms.", href: "/boards/templates" },
     ],
   ];
   const groupLabels = ["People", "Academics", "Finance", "Communication"];
