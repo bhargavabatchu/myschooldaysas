@@ -5,16 +5,23 @@ import {
   Activity,
   Bell,
   BookOpen,
+  CalendarCheck,
   CalendarDays,
+  CalendarRange,
   Check,
   ChevronRight,
   Clock3,
   CreditCard,
   FileText,
+  Flame,
   GraduationCap,
   Lightbulb,
   LayoutDashboard,
+  UserRound,
+  X,
   Menu,
+  IndianRupee,
+  Plus,
   Radio,
 } from 'lucide-react';
 import {
@@ -353,22 +360,21 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5 pb-3 md:space-y-8" data-testid="student-overview-dashboard">
       <section
-        className="relative overflow-hidden rounded-[24px] bg-[hsl(var(--brand-forest))] p-5 text-[hsl(var(--brand-inverse))] shadow-sm md:p-7"
-        aria-label="Student welcome"
+        className="relative overflow-hidden rounded-[20px] bg-[hsl(var(--brand-forest))] px-4 pb-3.5 pt-3 text-[hsl(var(--brand-inverse))] shadow-sm md:px-6 md:pb-4 md:pt-4"
+        aria-label="School and student"
         data-testid="student-hero-card"
       >
-        <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full border border-white/10" />
-        <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full border border-white/10" />
-        <div className="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-white/5" />
-        <div className="relative flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/12 text-[hsl(var(--brand-inverse))]">
-              <GraduationCap size={22} strokeWidth={1.8} />
-            </div>
-            <div className="min-w-0">
-              <p className="m-0 truncate text-[13px] font-extrabold tracking-tight">{SCHOOL_NAME}</p>
-              <p className="m-0 mt-0.5 text-[9px] font-bold uppercase tracking-[.16em] text-white/60">{PLATFORM_NAME}</p>
-            </div>
+        <div className="pointer-events-none absolute -right-10 -top-14 h-32 w-32 rounded-full border border-white/10" />
+        <div className="relative flex items-center gap-3">
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-white text-[hsl(var(--brand-forest))] md:h-11 md:w-11">
+            <GraduationCap size={21} strokeWidth={1.8} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="m-0 truncate text-[13px] font-extrabold uppercase tracking-[.06em] md:text-[14px]">{SCHOOL_NAME}</p>
+            <p className="m-0 mt-0.5 flex items-center gap-1.5 truncate text-[12px] font-bold text-white/85">
+              <UserRound size={13} className="shrink-0" aria-hidden="true" />
+              <span className="truncate">{studentName.toUpperCase()}</span>
+            </p>
           </div>
           <Link
             href="/announcements"
@@ -377,51 +383,81 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
           >
             <Bell size={17} strokeWidth={1.8} />
             {unreadAnnouncements.length > 0 && (
-              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[hsl(var(--brand-accent))] px-1 text-[9px] font-extrabold text-[hsl(var(--brand-forest))]">
+              <span className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[hsl(var(--brand-accent))] px-1 text-[10px] font-extrabold text-[hsl(var(--brand-forest))]">
                 {unreadAnnouncements.length > 9 ? '9+' : unreadAnnouncements.length}
               </span>
             )}
           </Link>
-        </div>
-        <div className="relative mt-7 flex items-center gap-3">
-          <div className="grid h-13 w-13 shrink-0 place-items-center rounded-full border-2 border-white/25 bg-[hsl(var(--brand-mint))] text-[15px] font-extrabold text-[hsl(var(--brand-mint-ink))] shadow-sm">
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 border-white/70 bg-[hsl(var(--brand-mint))] text-[13px] font-extrabold text-[hsl(var(--brand-mint-ink))]">
             {initials(studentName)}
           </div>
-          <div className="min-w-0">
-            <p className="m-0 text-[10px] font-bold uppercase tracking-[.14em] text-white/60">
-              {clock?.dateLabel ?? 'Your school day'}
-            </p>
-            <h1 className="display m-0 mt-1 truncate text-[22px] font-extrabold leading-tight tracking-[-.03em] md:text-[28px]">
-              {clock?.greeting ?? 'Welcome'}, {firstName}.
-            </h1>
-          </div>
         </div>
-        <div className="relative mt-4 flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-white/12 px-3 py-1.5 text-[10px] font-bold tracking-tight">
+        <div className="relative mt-2.5 flex flex-wrap items-center gap-1.5">
+          <span className="rounded-full bg-white/12 px-2.5 py-1 text-[10px] font-bold tracking-tight">
             {sections.isLoading ? 'Loading class…' : sectionLabel}
           </span>
-          <span className="rounded-full bg-white/12 px-3 py-1.5 text-[10px] font-bold tracking-tight">
+          <span className="rounded-full bg-white/12 px-2.5 py-1 text-[10px] font-bold tracking-tight" data-testid="student-assignment-value">
             {assignmentValue === 'Loading' ? 'Assignments loading…' : `${pendingAssignmentCount} pending assignment${pendingAssignmentCount === 1 ? '' : 's'}`}
           </span>
         </div>
       </section>
-
       {thoughtOfTheDay && (
         <section
-          className="surface flex items-start gap-3.5 border-l-4 border-l-[hsl(var(--brand-accent))] p-4 md:p-5"
+          className="flex items-center gap-2.5 px-1"
           aria-labelledby="student-thought-title"
           data-testid="student-thought-of-the-day"
         >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[hsl(var(--accent)/.16)] text-[hsl(var(--brand-accent))]">
-            <Lightbulb size={18} strokeWidth={1.9} />
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-[10px] bg-[hsl(var(--accent)/.18)] text-[hsl(var(--brand-accent))]">
+            <Lightbulb size={14} strokeWidth={2} />
           </span>
-          <div className="min-w-0">
-            <p className="m-0 text-[9px] font-bold uppercase tracking-[.16em] text-[hsl(var(--muted-foreground))]">Thought of the day</p>
-            <h2 id="student-thought-title" className="display m-0 mt-1 text-[15px] font-extrabold leading-snug tracking-[-.02em] md:text-base">{thoughtOfTheDay.thought}</h2>
-            <p className="m-0 mt-1 text-[11px] leading-relaxed text-[hsl(var(--muted-foreground))]">{thoughtOfTheDay.prompt}</p>
-          </div>
+          <h2 id="student-thought-title" className="m-0 line-clamp-2 text-[12px] font-semibold leading-snug text-[hsl(var(--muted-foreground))]">
+            <span className="font-extrabold uppercase tracking-[.1em] text-[hsl(var(--brand-accent))]">Thought of the day: </span>
+            {thoughtOfTheDay.thought} {thoughtOfTheDay.prompt}
+          </h2>
         </section>
       )}
+
+
+      <section
+        className="relative overflow-hidden rounded-[20px] border border-[hsl(var(--brand-mint))] bg-[hsl(var(--paper))] p-4 md:p-6"
+        aria-label="Student welcome"
+      >
+        <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full border border-[hsl(var(--brand-mint))]" />
+        <div className="pointer-events-none absolute -bottom-10 -left-6 h-24 w-24 rounded-full bg-[hsl(var(--brand-mint)/.5)]" />
+        <div className="relative">
+          <p className="m-0 text-[11px] font-bold text-[hsl(var(--muted-foreground))]">
+            {clock?.greeting ?? 'Welcome'} · {clock?.dateLabel ?? 'Your school day'}
+          </p>
+          <h1 className="display m-0 mt-1 text-[26px] font-extrabold leading-tight tracking-[-.02em] text-[hsl(var(--brand-ink))] md:text-[30px]">
+            {studentName}
+          </h1>
+          <p className="m-0 mt-0.5 text-[12px] font-semibold text-[hsl(var(--muted-foreground))]">
+            {sections.isLoading ? 'Loading your class…' : sectionLabel}
+          </p>
+        </div>
+        <div className="relative mt-3.5 flex flex-wrap items-center gap-2">
+          <Link
+            href="/fees"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[hsl(var(--card))] px-3 py-1.5 text-[11px] font-extrabold text-[hsl(var(--foreground))] shadow-sm transition active:scale-95"
+            aria-label={`Fee balance: ${feesValue}. ${feesDetail}`}
+          >
+            <IndianRupee size={13} strokeWidth={2.2} />
+            <span data-testid="student-fees-value">
+              {feesValue === 'Loading' ? 'Checking fees…' : feesValue === 'Unavailable' ? 'Fees unavailable' : feesValue === 'All clear' ? 'No fees due' : `Fee due ${feesValue}`}
+            </span>
+          </Link>
+          <Link
+            href="/attendance"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[hsl(var(--card))] px-3 py-1.5 text-[11px] font-extrabold text-[hsl(var(--foreground))] shadow-sm transition active:scale-95"
+            aria-label={`Attendance: ${attendanceValue}. ${attendanceDetail}`}
+          >
+            <Flame size={13} strokeWidth={2.2} className="text-[hsl(var(--brand-accent))]" />
+            <span data-testid="student-attendance-value">
+              {attendanceValue === 'Loading' ? 'Checking attendance…' : attendanceValue === 'Unavailable' ? 'Attendance unavailable' : attendanceValue === 'Not recorded' ? 'No attendance yet' : `${attendanceValue} attendance`}
+            </span>
+          </Link>
+        </div>
+      </section>
 
       <section aria-labelledby="student-academics-title">
         <h2
@@ -647,6 +683,38 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
   );
 }
 
+function NavItem({ item }: { item: { label: string; href: string; active: boolean; Icon: typeof LayoutDashboard } }) {
+  const Icon = item.Icon;
+  return (
+    <Link
+      href={item.href}
+      aria-current={item.active ? 'page' : undefined}
+      className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[9px] transition ${item.active ? 'font-extrabold text-[hsl(var(--primary))]' : 'font-semibold text-[hsl(var(--muted-foreground))]'}`}
+    >
+      <span className={`grid h-7 w-9 place-items-center rounded-full ${item.active ? 'bg-[hsl(var(--brand-mint))]' : ''}`}>
+        <Icon size={17} strokeWidth={item.active ? 2.2 : 1.7} />
+      </span>
+      {item.label}
+    </Link>
+  );
+}
+
+// Solid tones only: pale tints look washed out against the dimmed backdrop.
+const quickActions = [
+  { label: 'Timetable', href: '/timetable', icon: CalendarDays, tone: 'bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]' },
+  { label: 'Attendance', href: '/attendance', icon: CalendarCheck, tone: 'bg-[hsl(var(--brand-mint))] text-[hsl(var(--brand-mint-ink))]' },
+  { label: 'Fees', href: '/fees', icon: IndianRupee, tone: 'bg-[hsl(var(--brand-accent))] text-[hsl(var(--brand-forest))]' },
+  { label: 'Calendar', href: '/calendar', icon: CalendarRange, tone: 'bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]' },
+  { label: 'News', href: '/announcements', icon: Bell, tone: 'bg-[hsl(var(--brand-mint))] text-[hsl(var(--brand-mint-ink))]' },
+  { label: 'Photos', href: '/highlights', icon: Activity, tone: 'bg-[hsl(var(--brand-accent))] text-[hsl(var(--brand-forest))]' },
+];
+
+// Two rows of three above the button: { x, y } offsets from the button centre.
+const fanPositions = quickActions.map((_, index) => ({
+  x: ((index % 3) - 1) * 82,
+  y: index < 3 ? 64 : 134,
+}));
+
 export function StudentMobileNavigation({
   path,
   onMore,
@@ -656,11 +724,26 @@ export function StudentMobileNavigation({
   onMore: () => void;
   menuOpen: boolean;
 }) {
+  const [quickOpen, setQuickOpen] = useState(false);
+  const quickActive = path === '/timetable';
+
+  useEffect(() => {
+    setQuickOpen(false);
+  }, [path]);
+
+  useEffect(() => {
+    if (!quickOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setQuickOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [quickOpen]);
+
   const items = [
-    { label: 'Home', href: '/dashboard', icon: LayoutDashboard, active: path === '/' || path === '/dashboard' },
-    { label: 'Learn', href: '/learning', icon: GraduationCap, active: path === '/learning' },
-    { label: 'Timetable', href: '/timetable', icon: CalendarDays, active: path === '/timetable' },
-    { label: 'Results', href: '/results', icon: FileText, active: path === '/results' || path === '/learning/reports' },
+    { label: 'Home', href: '/dashboard', Icon: LayoutDashboard, active: path === '/' || path === '/dashboard' },
+    { label: 'Learn', href: '/learning', Icon: GraduationCap, active: path === '/learning' },
+    { label: 'Results', href: '/results', Icon: FileText, active: path === '/results' || path === '/learning/reports' },
   ];
 
   return (
@@ -668,18 +751,55 @@ export function StudentMobileNavigation({
       aria-label="Student navigation"
       className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-[hsl(var(--border))] bg-[hsl(var(--background)/.96)] px-2 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] backdrop-blur-lg md:hidden"
     >
-      {items.map(({ label, href, icon: Icon, active }) => (
-        <Link
-          key={href}
-          href={href}
-          aria-current={active ? 'page' : undefined}
-          className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[9px] transition ${active ? 'font-extrabold text-[hsl(var(--primary))]' : 'font-semibold text-[hsl(var(--muted-foreground))]'}`}
+      {quickOpen && (
+        <button
+          type="button"
+          aria-label="Close quick actions"
+          className="absolute inset-x-0 bottom-0 z-0 h-dvh cursor-default bg-[hsl(var(--brand-ink)/.35)]"
+          onClick={() => setQuickOpen(false)}
+        />
+      )}
+      {items.slice(0, 2).map(item => (
+        <NavItem key={item.href} item={item} />
+      ))}
+      <div className="relative z-10 flex justify-center">
+        {quickOpen && (
+          <>
+            <div className="absolute bottom-full left-1/2 z-10 h-0 w-0" data-testid="student-quick-actions">
+              {quickActions.map(({ label, href, icon: Icon, tone }, index) => (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={() => setQuickOpen(false)}
+                  className="absolute flex w-[78px] flex-col items-center gap-1.5 text-center transition-transform"
+                  style={{
+                    left: fanPositions[index].x,
+                    bottom: fanPositions[index].y,
+                    transform: 'translate(-50%, 50%)',
+                  }}
+                >
+                  <span className={`grid h-12 w-12 place-items-center rounded-full shadow-lg ${tone}`}>
+                    <Icon size={19} strokeWidth={2} />
+                  </span>
+                  <span className="rounded-full bg-[hsl(var(--background)/.92)] px-1.5 py-0.5 text-[9px] font-extrabold text-[hsl(var(--foreground))]">{label}</span>
+                </Link>
+              ))}
+            </div>
+          </>
+        )}
+        <button
+          type="button"
+          aria-label={quickOpen ? 'Close quick actions' : 'Open quick actions'}
+          aria-expanded={quickOpen}
+          data-testid="button-student-quick-actions"
+          onClick={() => setQuickOpen(open => !open)}
+          className={`relative z-10 -mt-7 grid h-14 w-14 place-items-center rounded-full text-[hsl(var(--primary-foreground))] shadow-lg transition active:scale-95 ${quickOpen || quickActive ? 'bg-[hsl(var(--primary))]' : 'bg-[hsl(var(--brand-forest))]'}`}
         >
-          <span className={`grid h-7 w-9 place-items-center rounded-full ${active ? 'bg-[hsl(var(--brand-mint))]' : ''}`}>
-            <Icon size={17} strokeWidth={active ? 2.2 : 1.7} />
-          </span>
-          {label}
-        </Link>
+          {quickOpen ? <X size={24} strokeWidth={2.4} /> : <Plus size={26} strokeWidth={2.4} />}
+        </button>
+      </div>
+      {items.slice(2, 4).map(item => (
+        <NavItem key={item.href} item={item} />
       ))}
       <button
         type="button"
