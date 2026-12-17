@@ -3,10 +3,39 @@ import type { PoolClient, QueryResult, QueryResultRow } from "pg";
 
 const { Pool } = pg;
 
+/**
+ * Supabase's session pooler (port 5432) allows only 15 clients per project,
+ * which a serverless deployment exhausts ("EMAXCONNSESSION") and which then
+ * refuses every connection until the pool drains. The transaction pooler
+ * (port 6543) has no such ceiling and is what this app's queries are written
+ * for (every statement runs inside withOrg's transaction). On Vercel, a
+ * session-pooler URL is therefore switched to the transaction pooler.
+ */
+export function useTransactionPoolerOnServerless(
+  connectionString: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): string {
+  if (env.VERCEL !== "1") return connectionString;
+  let url: URL;
+  try {
+    url = new URL(connectionString);
+  } catch {
+    return connectionString;
+  }
+  const isSessionPooler =
+    url.protocol.startsWith("postgres") &&
+    url.hostname.endsWith(".pooler.supabase.com") &&
+    (url.port === "" || url.port === "5432");
+  if (!isSessionPooler) return connectionString;
+  url.port = "6543";
+  return url.toString();
+}
+
 export function createPool(connectionString: string): pg.Pool {
   if (!connectionString) {
     throw new Error("A database connection string is required.");
   }
+  connectionString = useTransactionPoolerOnServerless(connectionString);
 
   // Serverless hosts (Vercel functions) run several concurrent instances,
   // so the per-instance pool size must stay small against the Supabase

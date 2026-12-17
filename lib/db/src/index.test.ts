@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { resolveDatabaseUrl } from "@workspace/db";
+import { resolveDatabaseUrl, useTransactionPoolerOnServerless } from "@workspace/db";
 
 test("production always uses the restricted Campus Live database URL", () => {
   assert.equal(
@@ -42,4 +42,30 @@ test("development refuses to fall back to the production connection", () => {
     }),
     /DATABASE_URL must be set/,
   );
+});
+
+const sessionPoolerUrl =
+  "postgresql://campus_app.ref:secret@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=require";
+
+test("on Vercel a Supabase session-pooler URL is switched to the transaction pooler", () => {
+  assert.equal(
+    useTransactionPoolerOnServerless(sessionPoolerUrl, { VERCEL: "1" }),
+    "postgresql://campus_app.ref:secret@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?sslmode=require",
+  );
+});
+
+test("off Vercel the database URL is left exactly as configured", () => {
+  assert.equal(useTransactionPoolerOnServerless(sessionPoolerUrl, {}), sessionPoolerUrl);
+});
+
+test("URLs that are not a Supabase session pooler are never rewritten", () => {
+  const keep = [
+    "postgresql://campus_app.ref:secret@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres",
+    "postgresql://postgres:secret@db.ref.supabase.co:5432/postgres",
+    "postgresql://campus_app:campus_app@127.0.0.1:5432/campus",
+    "not a url",
+  ];
+  for (const value of keep) {
+    assert.equal(useTransactionPoolerOnServerless(value, { VERCEL: "1" }), value);
+  }
 });
