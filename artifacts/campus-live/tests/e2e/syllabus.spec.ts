@@ -1,11 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const organization = process.env.DASHBOARD_E2E_ORG ?? "demo";
 const seededPassword = process.env.DASHBOARD_E2E_PASSWORD ?? "Passw0rd!";
 
 async function signIn(page: Page, email: string) {
   await page.goto("/login");
-  await page.getByTestId("input-organization").fill(organization);
   await page.getByTestId("input-email").fill(email);
   await page.getByTestId("input-password").fill(seededPassword);
   await page.getByTestId("button-submit-login").click();

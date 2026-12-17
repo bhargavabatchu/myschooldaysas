@@ -1,11 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-const organization = process.env.DASHBOARD_E2E_ORG ?? "demo";
 const seededPassword = process.env.DASHBOARD_E2E_PASSWORD ?? "Passw0rd!";
 
 test("school administrators can add, edit, and remove an academic calendar event", async ({ page }) => {
   await page.goto("/login");
-  await page.getByTestId("input-organization").fill(organization);
   await page.getByTestId("input-email").fill(process.env.DASHBOARD_E2E_ADMIN_EMAIL ?? "admin@demo.edu");
   await page.getByTestId("input-password").fill(seededPassword);
   await page.getByTestId("button-submit-login").click();
@@ -41,7 +39,6 @@ test("school administrators can add, edit, and remove an academic calendar event
 test("students can view the calendar on a phone but cannot change it", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/login");
-  await page.getByTestId("input-organization").fill(organization);
   await page.getByTestId("input-email").fill(process.env.DASHBOARD_E2E_STUDENT_EMAIL ?? "student1@demo.edu");
   await page.getByTestId("input-password").fill(seededPassword);
   await page.getByTestId("button-submit-login").click();

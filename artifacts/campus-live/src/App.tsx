@@ -423,8 +423,7 @@ function LoginGate({ error, retry }: { error: unknown; retry: () => void }) {
 }
 
 function LoginPage() {
-  const [orgSlug, setOrgSlug] = useState(''); const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
-  const [rememberMe, setRememberMe] = useState(true);
+  const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
   const [signInError, setSignInError] = useState<string | null>(null);
   const [signingIn, setSigningIn] = useState(false);
   const [, setLocation] = useLocation();
@@ -450,13 +449,8 @@ function LoginPage() {
         setSignInError('This account is not registered to a school. Contact your administrator.');
         return;
       }
-      const trimmedOrg = orgSlug.trim().toLowerCase();
-      if (trimmedOrg && profile.orgSlug !== trimmedOrg) {
-        await getSupabase().auth.signOut();
-        setAccessToken(null);
-        setSignInError(`This account belongs to the organization "${profile.orgSlug}", not "${trimmedOrg}".`);
-        return;
-      }
+      // The account's email already identifies its school, so no organization
+      // is asked for at sign-in.
       queryClient.setQueryData(getGetMeQueryKey(), profileToUser(profile));
       setLocation('/dashboard');
     } catch {
@@ -506,25 +500,11 @@ function LoginPage() {
           <p>Sign in with your school account to continue.</p>
         </div>
         <form onSubmit={submitSignIn}>
-          <label className="premium-label" htmlFor="login-organization">Organization</label>
-          <input id="login-organization" required autoComplete="organization" data-testid="input-organization" className="premium-input" placeholder="Your school's organization" value={orgSlug} onChange={event => setOrgSlug(event.target.value)}/>
-
-          <label className="premium-label premium-label-spaced" htmlFor="login-email">Email address</label>
+          <label className="premium-label" htmlFor="login-email">Email address</label>
           <input id="login-email" required type="email" autoComplete="username" data-testid="input-email" className="premium-input" placeholder="name@school.edu.in" value={email} onChange={event => setEmail(event.target.value)}/>
 
           <label className="premium-label premium-label-spaced" htmlFor="login-password">Password</label>
           <input id="login-password" required type="password" autoComplete="current-password" data-testid="input-password" className="premium-input" placeholder="Enter your password" value={password} onChange={event => setPassword(event.target.value)}/>
-
-          <label className="mt-4 flex cursor-pointer items-center gap-2 text-sm text-[hsl(var(--muted-foreground))]">
-            <input
-              type="checkbox"
-              checked={rememberMe}
-              onChange={event => setRememberMe(event.target.checked)}
-              className="h-4 w-4 accent-[hsl(var(--primary))]"
-            />
-            <span>Remember this device for 30 days</span>
-          </label>
-          <p className="mt-1 text-xs text-[hsl(var(--muted-foreground))]">Leave this off on shared devices.</p>
 
           {signInError && <div role="alert" data-testid="status-login-error" className="premium-login-error">{signInError}</div>}
           <button type="submit" disabled={signingIn} aria-busy={signingIn} data-testid="button-submit-login" className="premium-submit">
