@@ -5,13 +5,17 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   getGetStudentsQueryKey,
   getGetStudentProfileQueryKey,
+  useDeleteStudentPhoto,
   useGetStudentProfile,
+  useUpdateStudentPhoto,
   useUpdateStudentProfile,
 } from "@workspace/api-client-react";
-import type { StudentProfileFields } from "@workspace/api-client-react";
-import { Save, X } from "lucide-react";
+import type { StudentProfileFields, StudentProfileResponse } from "@workspace/api-client-react";
+import { Camera, Save, Trash2, X } from "lucide-react";
 import { StudentEnrollmentManager } from "./student-enrollment-manager";
+import { usePhotoObjectUrl } from "./use-photo-object-url";
 import { getAccessToken } from "../../auth-token";
+import { imageToCompressedDataUrl } from "../../lib/photo";
 
 const emptyProfile: StudentProfileFields = {
   dateOfBirth: null,
@@ -26,6 +30,82 @@ const emptyProfile: StudentProfileFields = {
 };
 
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : "Could not save the profile.";
+
+// Administrators add, replace, or remove a student's photo here. The photo
+// is private, so it is fetched with the bearer token rather than an <img src>.
+function StudentPhotoControl({ studentId, photoUrl, studentName }: { studentId: string; photoUrl: string | null; studentName: string }) {
+  const queryClient = useQueryClient();
+  const [version, setVersion] = useState(0);
+  const [file, setFile] = useState<File | null>(null);
+  const [consent, setConsent] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const [prepareError, setPrepareError] = useState<string | null>(null);
+  const src = usePhotoObjectUrl(photoUrl, version);
+
+  const applyResult = (result: StudentProfileResponse) => {
+    queryClient.setQueryData(getGetStudentProfileQueryKey(studentId), result);
+    setFile(null);
+    setConsent(false);
+    setVersion(current => current + 1);
+  };
+  const upload = useUpdateStudentPhoto({ mutation: { onSuccess: applyResult } });
+  const remove = useDeleteStudentPhoto({ mutation: { onSuccess: applyResult } });
+
+  async function savePhoto() {
+    if (!file) return;
+    setPreparing(true);
+    setPrepareError(null);
+    try {
+      const photoDataUrl = await imageToCompressedDataUrl(file);
+      upload.mutate({ studentId, data: { photoDataUrl, photoConsentConfirmed: consent } });
+    } catch (error) {
+      setPrepareError(error instanceof Error ? error.message : "This photo could not be prepared.");
+    } finally {
+      setPreparing(false);
+    }
+  }
+
+  const busy = preparing || upload.isPending || remove.isPending;
+  return (
+    <div className="mt-4 rounded-xl border border-[hsl(var(--border))] p-3 md:p-4" data-testid="student-photo-control">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--brand-mint))] text-lg font-extrabold text-[hsl(var(--brand-mint-ink))]">
+          {src ? <img src={src} alt={`${studentName}'s photo`} className="h-full w-full object-cover" /> : (studentName.trim()[0] ?? "S").toUpperCase()}
+        </div>
+        <div className="min-w-0 flex-1">
+          <h3 className="m-0 text-xs font-bold">Student photo</h3>
+          <p className="mb-0 mt-1 text-xs text-[hsl(var(--muted-foreground))]">Shown on the student's home screen. JPEG, PNG, or WebP; it is resized automatically.</p>
+          <label className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3 py-1.5 text-xs font-semibold hover:border-[hsl(var(--primary)/.35)]">
+            <Camera size={14}/>
+            {file ? file.name : "Choose photo"}
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => { setFile(event.target.files?.[0] ?? null); setConsent(false); setPrepareError(null); }} />
+          </label>
+        </div>
+      </div>
+      {file && (
+        <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-[hsl(var(--border))] pt-3">
+          <label className="flex items-center gap-2 text-xs font-medium">
+            <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+            Photo consent is on file for this student
+          </label>
+          <button type="button" className="btn btn-primary min-h-9 px-3 text-xs" disabled={busy || !consent} onClick={savePhoto}>
+            <Save size={14}/>{busy ? "Saving…" : "Save photo"}
+          </button>
+          <button type="button" className="btn btn-muted min-h-9 px-3 text-xs" disabled={busy} onClick={() => { setFile(null); setConsent(false); }}>Cancel</button>
+        </div>
+      )}
+      {!file && photoUrl && (
+        <div className="mt-3 border-t border-[hsl(var(--border))] pt-3">
+          <button type="button" className="btn btn-muted min-h-9 px-3 text-xs" disabled={busy} onClick={() => remove.mutate({ studentId })}>
+            <Trash2 size={14}/>{remove.isPending ? "Removing…" : "Remove photo"}
+          </button>
+        </div>
+      )}
+      {prepareError && <p role="alert" className="mb-0 mt-2 text-xs text-[hsl(var(--destructive))]">{prepareError}</p>}
+      {(upload.isError || remove.isError) && <p role="alert" className="mb-0 mt-2 text-xs text-[hsl(var(--destructive))]">{errorMessage(upload.error ?? remove.error)}</p>}
+    </div>
+  );
+}
 
 export function StudentProfileEditor({
   studentId,
@@ -143,6 +223,8 @@ export function StudentProfileEditor({
           <button type="button" className="btn btn-muted min-h-9 px-3" onClick={onClose} aria-label="Close student profile"><X size={16}/><span className="ml-1">Close</span></button>
         </div>
       </div>
+
+      <StudentPhotoControl studentId={studentId} photoUrl={data.photoUrl} studentName={data.name} />
 
       <div className="mt-4 border-b border-[hsl(var(--border))] pb-4">
         <h3 className="m-0 text-xs font-bold">Enrollment history</h3>

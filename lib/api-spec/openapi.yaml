@@ -1249,6 +1249,80 @@ paths:
         "403": { description: Administrator role required }
         "404": { description: Student not found }
         "409": { description: Student email or admission number is already in use }
+  /academic/students/me/photo:
+    get:
+      operationId: getMyStudentPhoto
+      tags: [academic]
+      summary: Retrieve the signed-in student's own photo
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Private photo of the signed-in student
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        "403": { description: Student role required }
+        "404": { description: No photo has been added for this student }
+        "503": { description: Photo storage is unavailable }
+  /academic/students/{studentId}/photo:
+    parameters:
+      - in: path
+        name: studentId
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: getStudentPhoto
+      tags: [academic]
+      summary: Retrieve a student's photo
+      description: Visible to administrators and to the student themselves.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Private photo for an authorized viewer
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        "404": { description: Photo not found or not available to this account }
+        "503": { description: Photo storage is unavailable }
+    put:
+      operationId: updateStudentPhoto
+      tags: [academic]
+      summary: Add or replace a student's photo (administrators only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StudentPhotoInput" }
+      responses:
+        "200":
+          description: Updated student profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentProfileResponse" }
+        "400": { description: Invalid photo or consent not confirmed }
+        "403": { description: Administrator role required }
+        "404": { description: Student not found }
+        "503": { description: Photo storage is unavailable }
+    delete:
+      operationId: deleteStudentPhoto
+      tags: [academic]
+      summary: Remove a student's photo (administrators only)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Updated student profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentProfileResponse" }
+        "403": { description: Administrator role required }
+        "404": { description: Student not found }
   /academic/students/{studentId}/enrollments:
     get:
       operationId: getStudentEnrollmentHistory
@@ -3439,12 +3513,13 @@ components:
           items: { $ref: "#/components/schemas/StudentSummary" }
     StudentProfileResponse:
       type: object
-      required: [id, name, email, status, currentEnrollment, enrollmentHistory, profile]
+      required: [id, name, email, status, currentEnrollment, enrollmentHistory, profile, photoUrl]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
         email: { type: string, format: email }
         status: { type: string, enum: [active, disabled] }
+        photoUrl: { type: [string, "null"] }
         currentEnrollment:
           oneOf:
             - { $ref: "#/components/schemas/StudentCurrentEnrollment" }
@@ -3463,6 +3538,13 @@ components:
         className: { type: string }
         sectionName: { type: string }
         status: { type: string, enum: [active, disabled] }
+    StudentPhotoInput:
+      type: object
+      additionalProperties: false
+      required: [photoDataUrl, photoConsentConfirmed]
+      properties:
+        photoDataUrl: { type: string, maxLength: 800000 }
+        photoConsentConfirmed: { type: boolean }
     StudentProfileUpdateInput:
       type: object
       additionalProperties: false

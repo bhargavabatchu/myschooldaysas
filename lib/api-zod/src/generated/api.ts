@@ -1666,6 +1666,7 @@ export const GetStudentProfileResponse = zod.object({
   "name": zod.string(),
   "email": zod.email(),
   "status": zod.enum(['active', 'disabled']),
+  "photoUrl": zod.string().nullable(),
   "currentEnrollment": zod.union([zod.object({
   "enrollmentId": zod.uuid(),
   "sectionId": zod.uuid(),
@@ -1808,6 +1809,7 @@ export const UpdateStudentProfileResponse = zod.object({
   "name": zod.string(),
   "email": zod.email(),
   "status": zod.enum(['active', 'disabled']),
+  "photoUrl": zod.string().nullable(),
   "currentEnrollment": zod.union([zod.object({
   "enrollmentId": zod.uuid(),
   "sectionId": zod.uuid(),
@@ -1841,6 +1843,198 @@ export const UpdateStudentProfileResponse = zod.object({
   "religion": zod.string().max(updateStudentProfileResponseProfileReligionMax).nullish(),
   "previousSchool": zod.string().max(updateStudentProfileResponseProfilePreviousSchoolMax).nullish(),
   "previousTcNo": zod.string().max(updateStudentProfileResponseProfilePreviousTcNoMax).nullish()
+})
+})
+
+
+/**
+ * @summary Retrieve the signed-in student's own photo
+ */
+export const GetMyStudentPhotoResponse = zod.unknown()
+
+
+/**
+ * Visible to administrators and to the student themselves.
+ * @summary Retrieve a student's photo
+ */
+export const GetStudentPhotoParams = zod.object({
+  "studentId": zod.uuid()
+})
+
+export const GetStudentPhotoResponse = zod.unknown()
+
+
+/**
+ * @summary Add or replace a student's photo (administrators only)
+ */
+export const UpdateStudentPhotoParams = zod.object({
+  "studentId": zod.uuid()
+})
+
+export const updateStudentPhotoBodyPhotoDataUrlMax = 800000;
+
+
+
+export const UpdateStudentPhotoBody = zod.object({
+  "photoDataUrl": zod.string().max(updateStudentPhotoBodyPhotoDataUrlMax),
+  "photoConsentConfirmed": zod.boolean()
+})
+
+export const updateStudentPhotoResponseCurrentEnrollmentOneGradeLevelMax = 12;
+
+export const updateStudentPhotoResponseProfileDateOfBirthRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const updateStudentPhotoResponseProfileGenderMax = 40;
+
+export const updateStudentPhotoResponseProfilePhoneMax = 32;
+
+export const updateStudentPhotoResponseProfileAddressMax = 500;
+
+export const updateStudentPhotoResponseProfileBloodGroupMax = 8;
+
+export const updateStudentPhotoResponseProfileGuardianNameMax = 120;
+
+export const updateStudentPhotoResponseProfileGuardianEmailMax = 254;
+
+export const updateStudentPhotoResponseProfileGuardianPhoneMax = 32;
+
+export const updateStudentPhotoResponseProfileGuardianRelationshipMax = 40;
+
+export const updateStudentPhotoResponseProfileNationalityMax = 80;
+
+export const updateStudentPhotoResponseProfileMotherTongueMax = 80;
+
+export const updateStudentPhotoResponseProfileCategoryMax = 80;
+
+export const updateStudentPhotoResponseProfileReligionMax = 80;
+
+export const updateStudentPhotoResponseProfilePreviousSchoolMax = 200;
+
+export const updateStudentPhotoResponseProfilePreviousTcNoMax = 80;
+
+
+
+export const UpdateStudentPhotoResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "email": zod.email(),
+  "status": zod.enum(['active', 'disabled']),
+  "photoUrl": zod.string().nullable(),
+  "currentEnrollment": zod.union([zod.object({
+  "enrollmentId": zod.uuid(),
+  "sectionId": zod.uuid(),
+  "admissionNo": zod.string(),
+  "academicYear": zod.string(),
+  "className": zod.string(),
+  "gradeLevel": zod.int().min(1).max(updateStudentPhotoResponseCurrentEnrollmentOneGradeLevelMax),
+  "sectionName": zod.string()
+}),zod.null()]),
+  "enrollmentHistory": zod.array(zod.object({
+  "enrollmentId": zod.uuid(),
+  "admissionNo": zod.string(),
+  "academicYear": zod.string(),
+  "className": zod.string(),
+  "sectionName": zod.string(),
+  "status": zod.enum(['active', 'disabled'])
+})),
+  "profile": zod.object({
+  "dateOfBirth": zod.string().regex(updateStudentPhotoResponseProfileDateOfBirthRegExp).nullable(),
+  "gender": zod.string().max(updateStudentPhotoResponseProfileGenderMax).nullable(),
+  "phone": zod.string().max(updateStudentPhotoResponseProfilePhoneMax).nullable(),
+  "address": zod.string().max(updateStudentPhotoResponseProfileAddressMax).nullable(),
+  "bloodGroup": zod.string().max(updateStudentPhotoResponseProfileBloodGroupMax).nullable(),
+  "guardianName": zod.string().max(updateStudentPhotoResponseProfileGuardianNameMax).nullable(),
+  "guardianEmail": zod.email().max(updateStudentPhotoResponseProfileGuardianEmailMax).nullable(),
+  "guardianPhone": zod.string().max(updateStudentPhotoResponseProfileGuardianPhoneMax).nullable(),
+  "guardianRelationship": zod.string().max(updateStudentPhotoResponseProfileGuardianRelationshipMax).nullable(),
+  "nationality": zod.string().max(updateStudentPhotoResponseProfileNationalityMax).nullish(),
+  "motherTongue": zod.string().max(updateStudentPhotoResponseProfileMotherTongueMax).nullish(),
+  "category": zod.string().max(updateStudentPhotoResponseProfileCategoryMax).nullish(),
+  "religion": zod.string().max(updateStudentPhotoResponseProfileReligionMax).nullish(),
+  "previousSchool": zod.string().max(updateStudentPhotoResponseProfilePreviousSchoolMax).nullish(),
+  "previousTcNo": zod.string().max(updateStudentPhotoResponseProfilePreviousTcNoMax).nullish()
+})
+})
+
+
+/**
+ * @summary Remove a student's photo (administrators only)
+ */
+export const DeleteStudentPhotoParams = zod.object({
+  "studentId": zod.uuid()
+})
+
+export const deleteStudentPhotoResponseCurrentEnrollmentOneGradeLevelMax = 12;
+
+export const deleteStudentPhotoResponseProfileDateOfBirthRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const deleteStudentPhotoResponseProfileGenderMax = 40;
+
+export const deleteStudentPhotoResponseProfilePhoneMax = 32;
+
+export const deleteStudentPhotoResponseProfileAddressMax = 500;
+
+export const deleteStudentPhotoResponseProfileBloodGroupMax = 8;
+
+export const deleteStudentPhotoResponseProfileGuardianNameMax = 120;
+
+export const deleteStudentPhotoResponseProfileGuardianEmailMax = 254;
+
+export const deleteStudentPhotoResponseProfileGuardianPhoneMax = 32;
+
+export const deleteStudentPhotoResponseProfileGuardianRelationshipMax = 40;
+
+export const deleteStudentPhotoResponseProfileNationalityMax = 80;
+
+export const deleteStudentPhotoResponseProfileMotherTongueMax = 80;
+
+export const deleteStudentPhotoResponseProfileCategoryMax = 80;
+
+export const deleteStudentPhotoResponseProfileReligionMax = 80;
+
+export const deleteStudentPhotoResponseProfilePreviousSchoolMax = 200;
+
+export const deleteStudentPhotoResponseProfilePreviousTcNoMax = 80;
+
+
+
+export const DeleteStudentPhotoResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "email": zod.email(),
+  "status": zod.enum(['active', 'disabled']),
+  "photoUrl": zod.string().nullable(),
+  "currentEnrollment": zod.union([zod.object({
+  "enrollmentId": zod.uuid(),
+  "sectionId": zod.uuid(),
+  "admissionNo": zod.string(),
+  "academicYear": zod.string(),
+  "className": zod.string(),
+  "gradeLevel": zod.int().min(1).max(deleteStudentPhotoResponseCurrentEnrollmentOneGradeLevelMax),
+  "sectionName": zod.string()
+}),zod.null()]),
+  "enrollmentHistory": zod.array(zod.object({
+  "enrollmentId": zod.uuid(),
+  "admissionNo": zod.string(),
+  "academicYear": zod.string(),
+  "className": zod.string(),
+  "sectionName": zod.string(),
+  "status": zod.enum(['active', 'disabled'])
+})),
+  "profile": zod.object({
+  "dateOfBirth": zod.string().regex(deleteStudentPhotoResponseProfileDateOfBirthRegExp).nullable(),
+  "gender": zod.string().max(deleteStudentPhotoResponseProfileGenderMax).nullable(),
+  "phone": zod.string().max(deleteStudentPhotoResponseProfilePhoneMax).nullable(),
+  "address": zod.string().max(deleteStudentPhotoResponseProfileAddressMax).nullable(),
+  "bloodGroup": zod.string().max(deleteStudentPhotoResponseProfileBloodGroupMax).nullable(),
+  "guardianName": zod.string().max(deleteStudentPhotoResponseProfileGuardianNameMax).nullable(),
+  "guardianEmail": zod.email().max(deleteStudentPhotoResponseProfileGuardianEmailMax).nullable(),
+  "guardianPhone": zod.string().max(deleteStudentPhotoResponseProfileGuardianPhoneMax).nullable(),
+  "guardianRelationship": zod.string().max(deleteStudentPhotoResponseProfileGuardianRelationshipMax).nullable(),
+  "nationality": zod.string().max(deleteStudentPhotoResponseProfileNationalityMax).nullish(),
+  "motherTongue": zod.string().max(deleteStudentPhotoResponseProfileMotherTongueMax).nullish(),
+  "category": zod.string().max(deleteStudentPhotoResponseProfileCategoryMax).nullish(),
+  "religion": zod.string().max(deleteStudentPhotoResponseProfileReligionMax).nullish(),
+  "previousSchool": zod.string().max(deleteStudentPhotoResponseProfilePreviousSchoolMax).nullish(),
+  "previousTcNo": zod.string().max(deleteStudentPhotoResponseProfilePreviousTcNoMax).nullish()
 })
 })
 

@@ -23,6 +23,7 @@ import {
   IndianRupee,
   Plus,
   Radio,
+  Search,
 } from 'lucide-react';
 import {
   useGetAnnouncements,
@@ -36,9 +37,20 @@ import {
 } from '@workspace/api-client-react';
 import { PLATFORM_NAME, SCHOOL_NAME } from '@/lib/branding';
 import { LatestSchoolHighlights } from '@/components/highlights/highlights-page';
+import { usePhotoObjectUrl } from '@/components/academic/use-photo-object-url';
 
 type StudentMobileDashboardProps = {
   userName: string;
+};
+
+type AcademicsCard = {
+  label: string;
+  href: string;
+  subtitle: string;
+  value: string | null;
+  icon: typeof GraduationCap;
+  tone: string;
+  testId: string | null;
 };
 
 type LocalClock = {
@@ -128,6 +140,8 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
     ? { from: clock.dateKey, to: addCalendarDays(clock.dateKey, 60) }
     : { from: '2000-01-01', to: '2000-01-02' }, [clock?.dateKey]);
   const calendar = useGetCalendar(calendarParams, { query: { enabled: clock !== null } });
+  // The school can add a photo for a student; without one the initials show.
+  const photoSrc = usePhotoObjectUrl('/api/academic/students/me/photo');
 
   useEffect(() => {
     const updateClock = () => {
@@ -274,7 +288,7 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
           ? 'No balance due'
           : 'No invoices yet';
 
-  const academicsCards = [
+  const academicsCards: AcademicsCard[] = [
     {
       label: 'Assignments',
       href: '/learning',
@@ -388,8 +402,10 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
               </span>
             )}
           </Link>
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 border-white/70 bg-[hsl(var(--brand-mint))] text-[13px] font-extrabold text-[hsl(var(--brand-mint-ink))]">
-            {initials(studentName)}
+          <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-white/70 bg-[hsl(var(--brand-mint))] text-[13px] font-extrabold text-[hsl(var(--brand-mint-ink))]">
+            {photoSrc
+              ? <img src={photoSrc} alt={`${studentName}'s photo`} className="h-full w-full object-cover" />
+              : initials(studentName)}
           </div>
         </div>
         <div className="relative mt-2.5 flex flex-wrap items-center gap-1.5">
@@ -424,16 +440,26 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
       >
         <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full border border-[hsl(var(--brand-mint))]" />
         <div className="pointer-events-none absolute -bottom-10 -left-6 h-24 w-24 rounded-full bg-[hsl(var(--brand-mint)/.5)]" />
-        <div className="relative">
-          <p className="m-0 text-[11px] font-bold text-[hsl(var(--muted-foreground))]">
-            {clock?.greeting ?? 'Welcome'} · {clock?.dateLabel ?? 'Your school day'}
-          </p>
-          <h1 className="display m-0 mt-1 text-[26px] font-extrabold leading-tight tracking-[-.02em] text-[hsl(var(--brand-ink))] md:text-[30px]">
-            {studentName}
-          </h1>
-          <p className="m-0 mt-0.5 text-[12px] font-semibold text-[hsl(var(--muted-foreground))]">
-            {sections.isLoading ? 'Loading your class…' : sectionLabel}
-          </p>
+        <div className="relative flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="m-0 text-[11px] font-bold text-[hsl(var(--muted-foreground))]">
+              {clock?.greeting ?? 'Welcome'} · {clock?.dateLabel ?? 'Your school day'}
+            </p>
+            <h1 className="display m-0 mt-1 text-[26px] font-extrabold leading-tight tracking-[-.02em] text-[hsl(var(--brand-ink))] md:text-[30px]">
+              {studentName}
+            </h1>
+            <p className="m-0 mt-0.5 text-[12px] font-semibold text-[hsl(var(--muted-foreground))]">
+              {sections.isLoading ? 'Loading your class…' : sectionLabel}
+            </p>
+          </div>
+          {photoSrc && (
+            <img
+              src={photoSrc}
+              alt={`${studentName}'s photo`}
+              data-testid="student-photo"
+              className="h-24 w-24 shrink-0 rounded-full border-4 border-[hsl(var(--card))] bg-[hsl(var(--brand-mint))] object-cover shadow-sm md:h-28 md:w-28"
+            />
+          )}
         </div>
         <div className="relative mt-3.5 flex flex-wrap items-center gap-2">
           <Link
@@ -459,36 +485,7 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
         </div>
       </section>
 
-      <section aria-labelledby="student-academics-title">
-        <h2
-          id="student-academics-title"
-          className="m-0 mb-2.5 text-[11px] font-extrabold uppercase tracking-[.18em] text-[hsl(var(--muted-foreground))]"
-        >
-          Academics
-        </h2>
-        <div className="grid gap-2.5 md:grid-cols-2">
-          {academicsCards.map(({ label, href, subtitle, value, icon: Icon, tone, testId }) => (
-            <Link
-              key={href}
-              href={href}
-              className="flex items-center gap-3.5 rounded-[20px] border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-4 transition hover:border-[hsl(var(--primary)/.35)] active:scale-[.99]"
-              aria-label={`${label}: ${subtitle}`}
-            >
-              <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-[16px] ${tone}`}>
-                <Icon size={20} strokeWidth={1.9} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[14px] font-extrabold tracking-tight">{label}</span>
-                <span className="mt-1 block truncate text-[11px] leading-relaxed text-[hsl(var(--muted-foreground))]">
-                  {value ? `${value} · ${subtitle}` : subtitle}
-                  {testId && <span data-testid={testId} className="hidden">{value}</span>}
-                </span>
-              </span>
-              <ChevronRight size={17} className="shrink-0 text-[hsl(var(--muted-foreground))]" />
-            </Link>
-          ))}
-        </div>
-      </section>
+      <AcademicsGrid cards={academicsCards} />
 
       <div className="grid gap-5 lg:grid-cols-[1.15fr_.85fr]">
         <div className="space-y-5">
@@ -680,6 +677,79 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
         </div>
       </div>
     </div>
+  );
+}
+
+// Phones get a search box over a four-across icon grid; wider screens keep the
+// two-column list with live subtitles.
+function AcademicsGrid({ cards }: { cards: AcademicsCard[] }) {
+  const [query, setQuery] = useState('');
+  const term = query.trim().toLowerCase();
+  const visible = term ? cards.filter(card => card.label.toLowerCase().includes(term)) : cards;
+
+  return (
+    <section aria-labelledby="student-academics-title">
+      <h2
+        id="student-academics-title"
+        className="m-0 mb-2.5 text-[11px] font-extrabold uppercase tracking-[.18em] text-[hsl(var(--muted-foreground))]"
+      >
+        Academics
+      </h2>
+      <label className="mb-3 flex items-center gap-2 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-3.5 py-2.5 md:hidden">
+        <Search size={16} className="shrink-0 text-[hsl(var(--muted-foreground))]" aria-hidden="true" />
+        <input
+          type="search"
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+          placeholder="Search features… (fees, marks, bus)"
+          aria-label="Search features"
+          className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-[hsl(var(--foreground))] outline-none placeholder:text-[hsl(var(--muted-foreground))]"
+        />
+      </label>
+      <div className="grid grid-cols-4 gap-2 md:hidden">
+        {visible.map(({ label, href, subtitle, icon: Icon, tone, testId }) => (
+          <Link
+            key={href}
+            href={href}
+            className="flex flex-col items-center gap-2 rounded-[18px] border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-1 py-3.5 text-center transition hover:border-[hsl(var(--primary)/.35)] active:scale-[.97]"
+            aria-label={`${label}: ${subtitle}`}
+          >
+            <span className={`grid h-11 w-11 place-items-center rounded-[14px] ${tone}`}>
+              <Icon size={19} strokeWidth={1.9} />
+            </span>
+            <span className="text-[11px] font-extrabold leading-tight tracking-tight">{label}</span>
+            {testId && <span data-testid={testId} className="hidden">{subtitle}</span>}
+          </Link>
+        ))}
+        {visible.length === 0 && (
+          <p className="col-span-4 m-0 rounded-2xl border border-dashed border-[hsl(var(--border))] p-4 text-center text-[12px] text-[hsl(var(--muted-foreground))]">
+            No features match “{query.trim()}”.
+          </p>
+        )}
+      </div>
+      <div className="hidden gap-2.5 md:grid md:grid-cols-2">
+        {cards.map(({ label, href, subtitle, value, icon: Icon, tone, testId }) => (
+          <Link
+            key={href}
+            href={href}
+            className="flex items-center gap-3.5 rounded-[20px] border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-4 transition hover:border-[hsl(var(--primary)/.35)] active:scale-[.99]"
+            aria-label={`${label}: ${subtitle}`}
+          >
+            <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-[16px] ${tone}`}>
+              <Icon size={20} strokeWidth={1.9} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14px] font-extrabold tracking-tight">{label}</span>
+              <span className="mt-1 block truncate text-[11px] leading-relaxed text-[hsl(var(--muted-foreground))]">
+                {value ? `${value} · ${subtitle}` : subtitle}
+                {testId && <span data-testid={testId} className="hidden">{value}</span>}
+              </span>
+            </span>
+            <ChevronRight size={17} className="shrink-0 text-[hsl(var(--muted-foreground))]" />
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }
 

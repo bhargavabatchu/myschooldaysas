@@ -956,9 +956,17 @@ export interface StudentProfileResponse {
   name: string;
   email: string;
   status: StudentProfileResponseStatus;
+  /** @nullable */
+  photoUrl: string | null;
   currentEnrollment: StudentCurrentEnrollment | null;
   enrollmentHistory: EnrollmentHistoryItem[];
   profile: StudentProfileFields;
+}
+
+export interface StudentPhotoInput {
+  /** @maxLength 800000 */
+  photoDataUrl: string;
+  photoConsentConfirmed: boolean;
 }
 
 export interface StudentProfileUpdateInput {

@@ -1,13 +1,16 @@
-import type { FastifyPluginAsync } from "fastify";
+import { randomUUID } from "node:crypto";
+import type { FastifyPluginAsync, FastifyReply } from "fastify";
 import type { PoolClient } from "pg";
 import {
   CreateClassBody,
   CreateStudentAdmissionsBody,
   CreateEnrollmentBody,
   CreateSectionBody,
+  DeleteStudentPhotoParams,
   GetAvailableStudentsQueryParams,
   GetGuardianLinksQueryParams,
   GetStudentEnrollmentHistoryParams,
+  GetStudentPhotoParams,
   GetStudentProfileParams,
   GetStudentsQueryParams,
   GraduateStudentEnrollmentBody,
@@ -20,6 +23,8 @@ import {
   UpdateEnrollmentYearParams,
   UpdateSectionBody,
   UpdateSectionParams,
+  UpdateStudentPhotoBody,
+  UpdateStudentPhotoParams,
   UpdateStudentProfileBody,
   UpdateStudentProfileParams,
   WithdrawStudentEnrollmentBody,
@@ -52,6 +57,11 @@ import { generateTemporaryPassword } from "../lib/identity-security";
 import { findAdmissionNameMatches } from "../lib/student-admission-policy";
 import { hasForeignKeyReferences } from "../lib/foreign-key-usage";
 import { addDefaultSectionSubjects } from "../lib/section-subjects";
+import {
+  normalizeStoredHighlightPhoto,
+  parseHighlightPhotoDataUrl,
+} from "../lib/highlight-photo.ts";
+import { deleteFile, readFile, storeFile } from "../lib/object-store";
 
 const routes: FastifyPluginAsync = async (fastify) => {
 const router = createRouteRegistrar(fastify);
@@ -2286,6 +2296,7 @@ async function readStudentProfile(client: PoolClient, orgId: string, studentId: 
     religion: string | null;
     previous_school: string | null;
     previous_tc_no: string | null;
+    photo_object_name: string | null;
   }>(
     `SELECT u.id, u.name, u.email, u.status,
             enrollment.id AS enrollment_id, enrollment.section_id,
@@ -2294,7 +2305,8 @@ async function readStudentProfile(client: PoolClient, orgId: string, studentId: 
             p.date_of_birth::text AS date_of_birth, p.gender, p.phone, p.address, p.blood_group,
             p.guardian_name, p.guardian_email, p.guardian_phone, p.guardian_relationship,
             p.nationality, p.mother_tongue, p.category, p.religion,
-            p.previous_school, p.previous_tc_no
+            p.previous_school, p.previous_tc_no,
+            p.photo_object_name
        FROM identity.users u
        LEFT JOIN identity.profiles p ON p.org_id = u.org_id AND p.user_id = u.id
        LEFT JOIN LATERAL (
@@ -2372,8 +2384,208 @@ async function readStudentProfile(client: PoolClient, orgId: string, studentId: 
       previousSchool: row.previous_school,
       previousTcNo: row.previous_tc_no,
     },
+    photoUrl: row.photo_object_name ? `/api/academic/students/${row.id}/photo` : null,
   };
 }
+
+// Reads a student's stored photo pointer. Admins may read any student in
+// their school; a student may read only their own.
+async function readStudentPhotoPointer(
+  client: PoolClient,
+  viewerId: string,
+  viewerIsAdmin: boolean,
+  orgId: string,
+  studentId: string,
+) {
+  const result = await client.query<{ object_name: string; content_type: string }>(
+    `SELECT p.photo_object_name AS object_name, p.photo_content_type AS content_type
+       FROM identity.profiles p
+      WHERE p.org_id = $1 AND p.user_id = $2 AND p.photo_object_name IS NOT NULL
+        AND ($3::boolean OR p.user_id = $4)
+        AND EXISTS (
+          SELECT 1 FROM identity.user_roles role
+           WHERE role.org_id = p.org_id AND role.user_id = p.user_id AND role.role = 'student'
+        )`,
+    [orgId, studentId, viewerIsAdmin, viewerId],
+  );
+  return result.rows[0] ?? null;
+}
+
+async function sendStudentPhoto(
+  res: FastifyReply,
+  viewerId: string,
+  viewerIsAdmin: boolean,
+  orgId: string,
+  studentId: string,
+) {
+  const media = await withOrg(orgId, (client) =>
+    readStudentPhotoPointer(client, viewerId, viewerIsAdmin, orgId, studentId),
+  );
+  if (!media) {
+    return void res.status(404).json(errorBody("NOT_FOUND", "Photo not found or not available to this account."));
+  }
+  const stored = await readFile({ orgId, objectName: media.object_name });
+  const photoBytes = stored ? normalizeStoredHighlightPhoto(stored.bytes) : null;
+  if (!stored || !photoBytes) {
+    return void res.status(503).json(errorBody("STORAGE_UNAVAILABLE", "This photo is temporarily unavailable."));
+  }
+  res
+    .type(stored.contentType)
+    .header("Cache-Control", "private, no-store")
+    .header("Vary", "Authorization")
+    .send(photoBytes);
+}
+
+function isStorageConfiguredError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  return /bucket|storage|replit|credential|permission/i.test(message);
+}
+
+// Sets (or, with null, removes) a student's photo and returns the updated
+// profile. The caller must already have checked the administrator role.
+async function setStudentPhoto(
+  orgId: string,
+  studentId: string,
+  photo: { bytes: Buffer; contentType: "image/jpeg" | "image/png" | "image/webp" } | null,
+) {
+  const existing = await withOrg(orgId, async (client) => {
+    const result = await client.query<{ photo_object_name: string | null }>(
+      `SELECT p.photo_object_name
+         FROM identity.users u
+         LEFT JOIN identity.profiles p ON p.org_id = u.org_id AND p.user_id = u.id
+        WHERE u.org_id = $1 AND u.id = $2
+          AND EXISTS (
+            SELECT 1 FROM identity.user_roles role
+             WHERE role.org_id = u.org_id AND role.user_id = u.id AND role.role = 'student'
+          )`,
+      [orgId, studentId],
+    );
+    return result.rowCount ? result.rows[0].photo_object_name : undefined;
+  });
+  if (existing === undefined) return { kind: "not_found" as const };
+
+  const objectName = photo
+    ? `student-photos/${orgId}/${randomUUID()}.${photo.contentType === "image/jpeg" ? "jpg" : photo.contentType.slice("image/".length)}`
+    : null;
+  if (photo && objectName) {
+    try {
+      await storeFile({ orgId, objectName, contentType: photo.contentType, bytes: photo.bytes });
+    } catch {
+      return { kind: "storage_unavailable" as const };
+    }
+  }
+
+  let profile;
+  try {
+    profile = await withOrg(orgId, async (client) => {
+      await client.query(
+        `INSERT INTO identity.profiles (org_id, user_id, photo_object_name, photo_content_type, updated_at)
+         VALUES ($1, $2, $3, $4, now())
+         ON CONFLICT (org_id, user_id) DO UPDATE
+           SET photo_object_name = EXCLUDED.photo_object_name,
+               photo_content_type = EXCLUDED.photo_content_type,
+               updated_at = now()`,
+        [orgId, studentId, objectName, photo?.contentType ?? null],
+      );
+      return readStudentProfile(client, orgId, studentId);
+    });
+  } catch (error) {
+    if (objectName) await deleteFile({ orgId, objectName }).catch(() => undefined);
+    throw error;
+  }
+  if (!profile) {
+    if (objectName) await deleteFile({ orgId, objectName }).catch(() => undefined);
+    return { kind: "not_found" as const };
+  }
+  if (existing) await deleteFile({ orgId, objectName: existing }).catch(() => undefined);
+  return { kind: "updated" as const, profile };
+}
+
+router.get("/academic/students/me/photo", requireAuth, async (req, res, next) => {
+  const user = req.campusUser;
+  if (!user) return void res.status(401).json(errorBody("UNAUTHENTICATED", "Sign in to continue."));
+  if (!user.roles.includes("student")) {
+    return void res.status(403).json(errorBody("FORBIDDEN", "Only student accounts have a student photo."));
+  }
+  try {
+    await sendStudentPhoto(res, user.id, false, user.orgId, user.id);
+  } catch (error) {
+    if (isStorageConfiguredError(error)) {
+      return void res.status(503).json(errorBody("STORAGE_UNAVAILABLE", "Photo storage is not ready."));
+    }
+    next(error);
+  }
+});
+
+router.get("/academic/students/:studentId/photo", requireAuth, async (req, res, next) => {
+  const user = req.campusUser;
+  if (!user) return void res.status(401).json(errorBody("UNAUTHENTICATED", "Sign in to continue."));
+  const params = GetStudentPhotoParams.safeParse(req.params);
+  if (!params.success) return void res.status(400).json(errorBody("INVALID_REQUEST", "Provide a valid student ID."));
+  try {
+    await sendStudentPhoto(
+      res,
+      user.id,
+      canManageAcademicSetup(user.roles),
+      user.orgId,
+      params.data.studentId,
+    );
+  } catch (error) {
+    if (isStorageConfiguredError(error)) {
+      return void res.status(503).json(errorBody("STORAGE_UNAVAILABLE", "Photo storage is not ready."));
+    }
+    next(error);
+  }
+});
+
+router.put("/academic/students/:studentId/photo", requireAuth, async (req, res, next) => {
+  const user = req.campusUser;
+  if (!user) return void res.status(401).json(errorBody("UNAUTHENTICATED", "Sign in to continue."));
+  if (!canManageAcademicSetup(user.roles)) {
+    return void res.status(403).json(errorBody("FORBIDDEN", "Only administrators can change student photos."));
+  }
+  const params = UpdateStudentPhotoParams.safeParse(req.params);
+  const parsed = UpdateStudentPhotoBody.safeParse(req.body);
+  if (!params.success || !parsed.success) {
+    return void res.status(400).json(errorBody("INVALID_REQUEST", "Provide a valid student photo."));
+  }
+  const photo = parseHighlightPhotoDataUrl(parsed.data.photoDataUrl);
+  if (!photo) {
+    return void res.status(400).json(errorBody("INVALID_PHOTO", "Choose a JPEG, PNG, or WebP image under 550 KB."));
+  }
+  if (!parsed.data.photoConsentConfirmed) {
+    return void res.status(400).json(errorBody("CONSENT_REQUIRED", "Confirm that photo consent is on file for this student."));
+  }
+
+  try {
+    const result = await setStudentPhoto(user.orgId, params.data.studentId, photo);
+    if (result.kind === "not_found") return void res.status(404).json(errorBody("NOT_FOUND", "Student not found."));
+    if (result.kind === "storage_unavailable") {
+      return void res.status(503).json(errorBody("STORAGE_UNAVAILABLE", "Photo storage is not ready. Try again."));
+    }
+    res.json(result.profile);
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.delete("/academic/students/:studentId/photo", requireAuth, async (req, res, next) => {
+  const user = req.campusUser;
+  if (!user) return void res.status(401).json(errorBody("UNAUTHENTICATED", "Sign in to continue."));
+  if (!canManageAcademicSetup(user.roles)) {
+    return void res.status(403).json(errorBody("FORBIDDEN", "Only administrators can change student photos."));
+  }
+  const params = DeleteStudentPhotoParams.safeParse(req.params);
+  if (!params.success) return void res.status(400).json(errorBody("INVALID_REQUEST", "Provide a valid student ID."));
+
+  try {
+    const result = await setStudentPhoto(user.orgId, params.data.studentId, null);
+    if (result.kind === "not_found") return void res.status(404).json(errorBody("NOT_FOUND", "Student not found."));
+    res.json(result.profile);
+  } catch (error) {
+    next(error);
+  }
+});
 
 router.get("/academic/students/:studentId/profile", requireAuth, async (req, res, next) => {
   const user = req.campusUser;

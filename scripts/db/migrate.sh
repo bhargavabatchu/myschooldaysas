@@ -70,5 +70,6 @@ fees:004|services/fees/migrations/004_concession_attachments.sql
 academic:011|services/academic/migrations/011_academic_years.sql
 registry:001|services/registry/migrations/001_admissions.sql
 registry:002|services/registry/migrations/002_admission_followup_history.sql
+identity:011|services/identity/migrations/011_student_photo.sql
 MIGRATIONS
 school:006|services/school/migrations/006_certificate_log.sql

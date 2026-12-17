@@ -15,6 +15,8 @@ export interface StudentProfileResponse {
   name: string;
   email: string;
   status: StudentProfileResponseStatus;
+  /** @nullable */
+  photoUrl: string | null;
   currentEnrollment: StudentCurrentEnrollment | null;
   enrollmentHistory: EnrollmentHistoryItem[];
   profile: StudentProfileFields;

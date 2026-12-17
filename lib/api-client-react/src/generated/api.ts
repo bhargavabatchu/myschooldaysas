@@ -199,6 +199,7 @@ import type {
   StaffRecordsPage,
   StudentEnrollmentHistoryPage,
   StudentPage,
+  StudentPhotoInput,
   StudentProfileResponse,
   StudentProfileUpdateInput,
   StudentSummary,
@@ -6026,6 +6027,380 @@ export const useUpdateStudentProfile = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getUpdateStudentProfileMutationOptions(options), queryClient);
+    }
+
+export const getGetMyStudentPhotoUrl = () => {
+
+
+
+
+  return `/api/academic/students/me/photo`
+}
+
+/**
+ * @summary Retrieve the signed-in student's own photo
+ */
+export const getMyStudentPhoto = async ( options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetMyStudentPhotoUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyStudentPhotoQueryKey = () => {
+    return [
+    `/api/academic/students/me/photo`
+    ] as const;
+    }
+
+
+export const getGetMyStudentPhotoQueryOptions = <TData = Awaited<ReturnType<typeof getMyStudentPhoto>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyStudentPhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyStudentPhotoQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyStudentPhoto>>> = ({ signal }) => getMyStudentPhoto({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyStudentPhoto>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyStudentPhotoQueryResult = NonNullable<Awaited<ReturnType<typeof getMyStudentPhoto>>>
+export type GetMyStudentPhotoQueryError = ErrorType<void>
+
+
+/** @summary Retrieve the signed-in student's own photo */
+export function useGetMyStudentPhoto<TData = Awaited<ReturnType<typeof getMyStudentPhoto>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyStudentPhoto>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyStudentPhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getMyStudentPhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Retrieve the signed-in student's own photo */
+export function useGetMyStudentPhoto<TData = Awaited<ReturnType<typeof getMyStudentPhoto>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyStudentPhoto>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyStudentPhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getMyStudentPhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Retrieve the signed-in student's own photo */
+export function useGetMyStudentPhoto<TData = Awaited<ReturnType<typeof getMyStudentPhoto>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyStudentPhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Retrieve the signed-in student's own photo */
+export function useGetMyStudentPhoto<TData = Awaited<ReturnType<typeof getMyStudentPhoto>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyStudentPhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyStudentPhotoQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetStudentPhotoUrl = (studentId: string,) => {
+
+
+
+
+  return `/api/academic/students/${studentId}/photo`
+}
+
+/**
+ * Visible to administrators and to the student themselves.
+ * @summary Retrieve a student's photo
+ */
+export const getStudentPhoto = async (studentId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetStudentPhotoUrl(studentId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetStudentPhotoQueryKey = (studentId: string,) => {
+    return [
+    `/api/academic/students/${studentId}/photo`
+    ] as const;
+    }
+
+
+export const getGetStudentPhotoQueryOptions = <TData = Awaited<ReturnType<typeof getStudentPhoto>>, TError = ErrorType<void>>(studentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStudentPhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetStudentPhotoQueryKey(studentId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStudentPhoto>>> = ({ signal }) => getStudentPhoto(studentId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: studentId !== null && studentId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStudentPhoto>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetStudentPhotoQueryResult = NonNullable<Awaited<ReturnType<typeof getStudentPhoto>>>
+export type GetStudentPhotoQueryError = ErrorType<void>
+
+
+/**
+ * Visible to administrators and to the student themselves.
+ * @summary Retrieve a student's photo
+ */
+export function useGetStudentPhoto<TData = Awaited<ReturnType<typeof getStudentPhoto>>, TError = ErrorType<void>>(
+ studentId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStudentPhoto>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStudentPhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getStudentPhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Visible to administrators and to the student themselves.
+ * @summary Retrieve a student's photo
+ */
+export function useGetStudentPhoto<TData = Awaited<ReturnType<typeof getStudentPhoto>>, TError = ErrorType<void>>(
+ studentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStudentPhoto>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStudentPhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getStudentPhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Visible to administrators and to the student themselves.
+ * @summary Retrieve a student's photo
+ */
+export function useGetStudentPhoto<TData = Awaited<ReturnType<typeof getStudentPhoto>>, TError = ErrorType<void>>(
+ studentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStudentPhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Visible to administrators and to the student themselves.
+ * @summary Retrieve a student's photo
+ */
+export function useGetStudentPhoto<TData = Awaited<ReturnType<typeof getStudentPhoto>>, TError = ErrorType<void>>(
+ studentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStudentPhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetStudentPhotoQueryOptions(studentId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateStudentPhotoUrl = (studentId: string,) => {
+
+
+
+
+  return `/api/academic/students/${studentId}/photo`
+}
+
+/**
+ * @summary Add or replace a student's photo (administrators only)
+ */
+export const updateStudentPhoto = async (studentId: string,
+    studentPhotoInput: StudentPhotoInput, options?: Parameters<typeof customFetch>[1]): Promise<StudentProfileResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<StudentProfileResponse>(getUpdateStudentPhotoUrl(studentId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(studentPhotoInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateStudentPhotoMutationKey = () => ['updateStudentPhoto'] as const;
+
+export const getUpdateStudentPhotoMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateStudentPhoto>>, TError,UpdateStudentPhotoMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateStudentPhoto>>, TError,UpdateStudentPhotoMutationVariables, TContext> => {
+
+const mutationKey = getUpdateStudentPhotoMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateStudentPhoto>>, UpdateStudentPhotoMutationVariables> = (props) => {
+          const {studentId,data} = props ?? {};
+
+          return  updateStudentPhoto(studentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateStudentPhotoMutationResult = NonNullable<Awaited<ReturnType<typeof updateStudentPhoto>>>
+    export type UpdateStudentPhotoMutationBody = BodyType<StudentPhotoInput>
+    export type UpdateStudentPhotoMutationError = ErrorType<void>
+    export type UpdateStudentPhotoMutationVariables = {studentId: string;data: BodyType<StudentPhotoInput>}
+
+    /** @summary Add or replace a student's photo (administrators only) */
+export const useUpdateStudentPhoto = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateStudentPhoto>>, TError,UpdateStudentPhotoMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateStudentPhoto>>,
+        TError,
+        UpdateStudentPhotoMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateStudentPhotoMutationOptions(options), queryClient);
+    }
+
+export const getDeleteStudentPhotoUrl = (studentId: string,) => {
+
+
+
+
+  return `/api/academic/students/${studentId}/photo`
+}
+
+/**
+ * @summary Remove a student's photo (administrators only)
+ */
+export const deleteStudentPhoto = async (studentId: string, options?: Parameters<typeof customFetch>[1]): Promise<StudentProfileResponse> => {
+
+  return customFetch<StudentProfileResponse>(getDeleteStudentPhotoUrl(studentId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteStudentPhotoMutationKey = () => ['deleteStudentPhoto'] as const;
+
+export const getDeleteStudentPhotoMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteStudentPhoto>>, TError,DeleteStudentPhotoMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteStudentPhoto>>, TError,DeleteStudentPhotoMutationVariables, TContext> => {
+
+const mutationKey = getDeleteStudentPhotoMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteStudentPhoto>>, DeleteStudentPhotoMutationVariables> = (props) => {
+          const {studentId} = props ?? {};
+
+          return  deleteStudentPhoto(studentId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteStudentPhotoMutationResult = NonNullable<Awaited<ReturnType<typeof deleteStudentPhoto>>>
+
+    export type DeleteStudentPhotoMutationError = ErrorType<void>
+    export type DeleteStudentPhotoMutationVariables = {studentId: string}
+
+    /** @summary Remove a student's photo (administrators only) */
+export const useDeleteStudentPhoto = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteStudentPhoto>>, TError,DeleteStudentPhotoMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteStudentPhoto>>,
+        TError,
+        DeleteStudentPhotoMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteStudentPhotoMutationOptions(options), queryClient);
     }
 
 export const getGetStudentEnrollmentHistoryUrl = (studentId: string,) => {

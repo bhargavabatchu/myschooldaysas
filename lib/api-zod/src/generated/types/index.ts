@@ -291,6 +291,7 @@ export * from './studentEnrollmentHistoryItemEndedReason';
 export * from './studentEnrollmentHistoryItemStatus';
 export * from './studentEnrollmentHistoryPage';
 export * from './studentPage';
+export * from './studentPhotoInput';
 export * from './studentProfileFields';
 export * from './studentProfileResponse';
 export * from './studentProfileResponseStatus';
