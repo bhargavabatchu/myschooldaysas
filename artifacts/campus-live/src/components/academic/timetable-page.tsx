@@ -11,7 +11,7 @@ import {
   useGetTimetable,
 } from "@workspace/api-client-react";
 import { Link } from "wouter";
-import { BookOpen, CalendarDays, CalendarPlus, MapPin, Trash2, UserRound } from "lucide-react";
+import { BookOpen, CalendarDays, CalendarPlus, Clock3, MapPin, Trash2, UserRound } from "lucide-react";
 
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const readableError = (error: unknown) => error instanceof Error ? error.message : "Something went wrong.";
@@ -284,6 +284,36 @@ type StudentTimetableSlot = {
   room: string | null;
 };
 
+// Colours cycle through the school palette so neighbouring periods read apart.
+const periodTones = [
+  { badge: "bg-[hsl(var(--brand-mint))] text-[hsl(var(--brand-mint-ink))]", bar: "border-[hsl(var(--brand-mint-ink))]", avatar: "bg-[hsl(var(--brand-mint))] text-[hsl(var(--brand-mint-ink))]" },
+  { badge: "bg-[hsl(var(--brand-accent))] text-[hsl(var(--brand-forest))]", bar: "border-[hsl(var(--brand-accent))]", avatar: "bg-[hsl(var(--accent)/.2)] text-[hsl(var(--foreground))]" },
+  { badge: "bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]", bar: "border-[hsl(var(--primary))]", avatar: "bg-[hsl(var(--secondary))] text-[hsl(var(--primary))]" },
+  { badge: "bg-[hsl(var(--status-good))] text-white", bar: "border-[hsl(var(--status-good))]", avatar: "bg-[hsl(var(--status-good-bg))] text-[hsl(var(--brand-mint-ink))]" },
+  { badge: "bg-[hsl(var(--board-green))] text-white", bar: "border-[hsl(var(--board-green))]", avatar: "bg-[hsl(var(--muted))] text-[hsl(var(--foreground))]" },
+];
+
+const shortWeekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+function kolkataWeekday(): number {
+  return weekdays.indexOf(
+    new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "Asia/Kolkata" }).format(new Date()),
+  );
+}
+
+function teacherInitials(name: string): string {
+  return name.trim().split(/\s+/).slice(0, 2).map(part => part[0] ?? "").join("").toUpperCase() || "T";
+}
+
+function formatPeriodTime(value: string): string {
+  const [hours, minutes] = value.split(":").map(Number);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return value;
+  const hour = hours % 12 || 12;
+  return `${hour}:${String(minutes).padStart(2, "0")} ${hours >= 12 ? "PM" : "AM"}`;
+}
+
+// One day at a time: a header card, a row of day tabs (today marked) and the
+// periods of the chosen day as a numbered list.
 function StudentWeeklyTimetable({ slots, sectionLabel }: { slots: StudentTimetableSlot[]; sectionLabel: string }) {
   const schedule = weekdays
     .map((day, weekday) => ({
@@ -293,82 +323,85 @@ function StudentWeeklyTimetable({ slots, sectionLabel }: { slots: StudentTimetab
     }))
     .filter(item => item.lessons.length > 0);
 
-  return (
-    <div className="space-y-6" data-testid="student-weekly-timetable">
-      <header className="mb-7 flex flex-col gap-5 border-b border-[hsl(var(--border))] pb-6 sm:mb-9 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.16em] text-[hsl(var(--primary))]">
-            <CalendarDays size={15} strokeWidth={2.2} aria-hidden="true" />
-            My school day
-          </div>
-          <h2 className="display m-0 text-[30px] font-extrabold leading-[1.08] tracking-[-.05em] sm:text-[38px]">My timetable</h2>
-          <p className="mb-0 mt-2 max-w-lg text-sm leading-6 text-[hsl(var(--muted-foreground))]">
-            Your lessons, teachers, and rooms — all in one clear view.
-          </p>
-        </div>
-        {sectionLabel && (
-          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-3.5 py-2 text-xs font-bold text-[hsl(var(--secondary-foreground))]" aria-label={`Your class: ${sectionLabel}`}>
-            <span className="h-2 w-2 rounded-full bg-[hsl(var(--primary))]" aria-hidden="true" />
-            {sectionLabel}
-          </div>
-        )}
-      </header>
+  const today = kolkataWeekday();
+  const [selected, setSelected] = useState(() => {
+    const todaysSchedule = schedule.find(item => item.weekday === today);
+    return (todaysSchedule ?? schedule[0])?.weekday ?? 1;
+  });
+  const active = schedule.find(item => item.weekday === selected) ?? schedule[0];
 
-      <section aria-label="Weekly lessons">
-        <div className="mb-4 flex items-end justify-between gap-4">
-          <div>
-            <h3 className="display m-0 text-xl font-bold tracking-[-.035em] sm:text-2xl">This week</h3>
-            <p className="mb-0 mt-1 text-xs text-[hsl(var(--muted-foreground))]">
-              {slots.length} lessons <span aria-hidden="true">·</span> {schedule.length} school days
-            </p>
-          </div>
-          <span className="hidden items-center gap-1.5 text-xs text-[hsl(var(--muted-foreground))] sm:inline-flex">
-            Times shown for each lesson
+  if (!active) return null;
+
+  return (
+    <div className="mx-auto w-full max-w-2xl space-y-4" data-testid="student-weekly-timetable">
+      <section
+        className="relative overflow-hidden rounded-[22px] bg-[hsl(var(--brand-forest))] p-5 text-[hsl(var(--brand-inverse))] shadow-sm"
+        aria-label="Class time table"
+      >
+        <div className="pointer-events-none absolute -right-5 -top-5 grid h-28 w-28 place-items-center rounded-full border border-white/15">
+          <Clock3 size={40} strokeWidth={1.6} className="text-white/30" />
+        </div>
+        <div className="relative">
+          <h2 className="display m-0 text-[22px] font-extrabold leading-tight tracking-[-.02em] sm:text-[26px]">Class time table</h2>
+          <p className="mb-0 mt-1 text-[12px] font-semibold text-white/75">
+            {[sectionLabel, `${schedule.length}-day week`].filter(Boolean).join(" · ")}
+          </p>
+          <span className="mt-3 inline-flex rounded-full bg-white/20 px-3.5 py-1.5 text-[12px] font-extrabold">
+            {active.lessons.length} {active.lessons.length === 1 ? "period" : "periods"} on {active.day}
           </span>
         </div>
+      </section>
 
-        <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
-          {schedule.map(({ day, weekday, lessons }) => (
-            <section key={weekday} className="surface overflow-hidden" aria-labelledby={`student-timetable-day-${weekday}`}>
-              <div className="flex items-center justify-between border-b border-[hsl(var(--border))] bg-[hsl(var(--muted))] px-4 py-3.5 sm:px-5">
-                <h4 id={`student-timetable-day-${weekday}`} className="display m-0 text-lg font-bold tracking-[-.03em]">{day}</h4>
-                <span className="rounded-full bg-[hsl(var(--card))] px-2.5 py-1 text-[11px] font-semibold text-[hsl(var(--muted-foreground))]">
-                  {lessons.length} {lessons.length === 1 ? "lesson" : "lessons"}
+      <div className="flex gap-2" role="tablist" aria-label="School day">
+        {schedule.map(({ day, weekday, lessons }) => {
+          const isSelected = weekday === active.weekday;
+          const isToday = weekday === today;
+          return (
+            <button
+              key={weekday}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              aria-label={`${day}: ${lessons.length} lessons${isToday ? ", today" : ""}`}
+              onClick={() => setSelected(weekday)}
+              className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl border px-1 py-2 text-[13px] font-bold transition active:scale-95 ${isSelected ? "border-[hsl(var(--primary))] bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]" : "border-[hsl(var(--border))] bg-[hsl(var(--card))] text-[hsl(var(--muted-foreground))]"}`}
+            >
+              {shortWeekdays[weekday]}
+              <span className={`text-[9px] font-extrabold tracking-wide ${isToday ? (isSelected ? "text-[hsl(var(--brand-accent))]" : "text-[hsl(var(--primary))]") : "text-transparent"}`}>
+                Today
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <ol className="m-0 list-none space-y-2.5 p-0" aria-label={`Periods on ${active.day}`}>
+        {active.lessons.map((slot, index) => {
+          const tone = periodTones[index % periodTones.length];
+          return (
+            <li key={slot.id} className="flex items-center gap-3">
+              <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-extrabold tabular-nums ${tone.badge}`}>
+                {index + 1}
+              </span>
+              <div className={`flex min-w-0 flex-1 items-center gap-3 rounded-[18px] border border-l-4 border-[hsl(var(--border))] bg-[hsl(var(--card))] py-2.5 pl-3.5 pr-3 shadow-sm ${tone.bar}`}>
+                <div className="min-w-0 flex-1">
+                  <p className="m-0 truncate text-[15px] font-extrabold tracking-tight">{slot.subjectName}</p>
+                  <p className="mb-0 mt-0.5 flex items-center gap-1 text-[12px] font-medium text-[hsl(var(--muted-foreground))]">
+                    <UserRound size={13} className="shrink-0" aria-hidden="true" />
+                    <span className="truncate">{slot.teacherName}</span>
+                  </p>
+                  <p className="mb-0 mt-0.5 text-[11px] font-semibold tabular-nums text-[hsl(var(--muted-foreground))]">
+                    {formatPeriodTime(slot.startTime)} – {formatPeriodTime(slot.endTime)}{slot.room ? ` · ${slot.room}` : ""}
+                  </p>
+                </div>
+                <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-[14px] font-extrabold ${tone.avatar}`} aria-hidden="true">
+                  {teacherInitials(slot.teacherName)}
                 </span>
               </div>
-
-              <ol className="m-0 list-none p-0">
-                {lessons.map((slot, index) => (
-                  <li key={slot.id} className={`relative grid grid-cols-[76px_minmax(0,1fr)] gap-3 px-4 py-4 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-4 sm:px-5 ${index < lessons.length - 1 ? "border-b border-[hsl(var(--border))]" : ""}`}>
-                    <div className="pt-0.5">
-                      <div className="text-[13px] font-bold tabular-nums text-[hsl(var(--primary))]">{slot.startTime}</div>
-                      <div className="mt-1 text-[11px] tabular-nums text-[hsl(var(--muted-foreground))]">to {slot.endTime}</div>
-                    </div>
-                    <div className="min-w-0 border-l-2 border-[hsl(var(--brand-mint))] pl-3.5 sm:pl-4">
-                      <div className="flex items-start gap-2">
-                        <BookOpen size={15} className="mt-0.5 shrink-0 text-[hsl(var(--primary))]" aria-hidden="true" />
-                        <p className="m-0 text-[15px] font-bold leading-5 tracking-[-.015em]">{slot.subjectName}</p>
-                      </div>
-                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-[hsl(var(--muted-foreground))]">
-                        <span className="inline-flex min-w-0 items-center gap-1.5">
-                          <UserRound size={13} className="shrink-0" aria-hidden="true" />
-                          <span className="truncate">{slot.teacherName}</span>
-                        </span>
-                        {slot.room && (
-                          <span className="inline-flex items-center gap-1.5">
-                            <MapPin size={13} className="shrink-0" aria-hidden="true" />
-                            {slot.room}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          ))}
-        </div>
-      </section>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
