@@ -23,7 +23,6 @@ import {
   IndianRupee,
   Plus,
   Radio,
-  Search,
 } from 'lucide-react';
 import {
   useGetAnnouncements,
@@ -435,36 +434,38 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
 
 
       <section
-        className="relative overflow-hidden rounded-[20px] border border-[hsl(var(--brand-mint))] bg-[hsl(var(--paper))] p-4 md:p-6"
+        className="relative overflow-hidden rounded-[20px] border border-[hsl(var(--brand-mint))] bg-[hsl(var(--paper))] p-3 md:p-6"
         aria-label="Student welcome"
       >
-        <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full border border-[hsl(var(--brand-mint))]" />
-        <div className="pointer-events-none absolute -bottom-10 -left-6 h-24 w-24 rounded-full bg-[hsl(var(--brand-mint)/.5)]" />
-        <div className="relative flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="m-0 text-[11px] font-bold text-[hsl(var(--muted-foreground))]">
-              {clock?.greeting ?? 'Welcome'} · {clock?.dateLabel ?? 'Your school day'}
-            </p>
-            <h1 className="display m-0 mt-1 text-[26px] font-extrabold leading-tight tracking-[-.02em] text-[hsl(var(--brand-ink))] md:text-[30px]">
-              {studentName}
-            </h1>
-            <p className="m-0 mt-0.5 text-[12px] font-semibold text-[hsl(var(--muted-foreground))]">
-              {sections.isLoading ? 'Loading your class…' : sectionLabel}
-            </p>
-          </div>
+        <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full border border-[hsl(var(--brand-mint))] md:h-28 md:w-28" />
+        <div className="pointer-events-none absolute -bottom-10 -left-6 h-20 w-20 rounded-full bg-[hsl(var(--brand-mint)/.5)] md:h-24 md:w-24" />
+        {/* Phones: photo on the left and one line per detail. Wider screens keep
+            the larger photo on the right. */}
+        <div className="relative flex items-center gap-3 md:justify-between md:gap-4">
           {photoSrc && (
             <img
               src={photoSrc}
               alt={`${studentName}'s photo`}
               data-testid="student-photo"
-              className="h-24 w-24 shrink-0 rounded-full border-4 border-[hsl(var(--card))] bg-[hsl(var(--brand-mint))] object-cover shadow-sm md:h-28 md:w-28"
+              className="order-first h-14 w-14 shrink-0 rounded-full border-2 border-[hsl(var(--card))] bg-[hsl(var(--brand-mint))] object-cover shadow-sm md:order-last md:h-28 md:w-28 md:border-4"
             />
           )}
+          <div className="min-w-0 flex-1">
+            <p className="m-0 truncate text-[10px] font-bold text-[hsl(var(--muted-foreground))] md:text-[11px]">
+              {clock?.greeting ?? 'Welcome'} · {clock?.dateLabel ?? 'Your school day'}
+            </p>
+            <h1 className="display m-0 truncate text-[20px] font-extrabold leading-tight tracking-[-.02em] text-[hsl(var(--brand-ink))] md:mt-1 md:text-[30px]">
+              {studentName}
+            </h1>
+            <p className="m-0 truncate text-[11px] font-semibold text-[hsl(var(--muted-foreground))] md:mt-0.5 md:text-[12px]">
+              {sections.isLoading ? 'Loading your class…' : sectionLabel}
+            </p>
+          </div>
         </div>
-        <div className="relative mt-3.5 flex flex-wrap items-center gap-2">
+        <div className="relative mt-2.5 flex flex-wrap items-center gap-1.5 md:mt-3.5 md:gap-2">
           <Link
             href="/fees"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[hsl(var(--card))] px-3 py-1.5 text-[11px] font-extrabold text-[hsl(var(--foreground))] shadow-sm transition active:scale-95"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[hsl(var(--card))] px-2.5 py-1 text-[10px] font-extrabold text-[hsl(var(--foreground))] shadow-sm transition active:scale-95 md:px-3 md:py-1.5 md:text-[11px]"
             aria-label={`Fee balance: ${feesValue}. ${feesDetail}`}
           >
             <IndianRupee size={13} strokeWidth={2.2} />
@@ -474,7 +475,7 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
           </Link>
           <Link
             href="/attendance"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[hsl(var(--card))] px-3 py-1.5 text-[11px] font-extrabold text-[hsl(var(--foreground))] shadow-sm transition active:scale-95"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[hsl(var(--card))] px-2.5 py-1 text-[10px] font-extrabold text-[hsl(var(--foreground))] shadow-sm transition active:scale-95 md:px-3 md:py-1.5 md:text-[11px]"
             aria-label={`Attendance: ${attendanceValue}. ${attendanceDetail}`}
           >
             <Flame size={13} strokeWidth={2.2} className="text-[hsl(var(--brand-accent))]" />
@@ -680,13 +681,9 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
   );
 }
 
-// Phones get a search box over a four-across icon grid; wider screens keep the
-// two-column list with live subtitles.
+// Phones get a four-across icon grid; wider screens keep the two-column list
+// with live subtitles.
 function AcademicsGrid({ cards }: { cards: AcademicsCard[] }) {
-  const [query, setQuery] = useState('');
-  const term = query.trim().toLowerCase();
-  const visible = term ? cards.filter(card => card.label.toLowerCase().includes(term)) : cards;
-
   return (
     <section aria-labelledby="student-academics-title">
       <h2
@@ -695,19 +692,8 @@ function AcademicsGrid({ cards }: { cards: AcademicsCard[] }) {
       >
         Academics
       </h2>
-      <label className="mb-3 flex items-center gap-2 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-3.5 py-2.5 md:hidden">
-        <Search size={16} className="shrink-0 text-[hsl(var(--muted-foreground))]" aria-hidden="true" />
-        <input
-          type="search"
-          value={query}
-          onChange={event => setQuery(event.target.value)}
-          placeholder="Search features… (fees, marks, bus)"
-          aria-label="Search features"
-          className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-[hsl(var(--foreground))] outline-none placeholder:text-[hsl(var(--muted-foreground))]"
-        />
-      </label>
       <div className="grid grid-cols-4 gap-2 md:hidden">
-        {visible.map(({ label, href, subtitle, icon: Icon, tone, testId }) => (
+        {cards.map(({ label, href, subtitle, icon: Icon, tone, testId }) => (
           <Link
             key={href}
             href={href}
@@ -721,11 +707,6 @@ function AcademicsGrid({ cards }: { cards: AcademicsCard[] }) {
             {testId && <span data-testid={testId} className="hidden">{subtitle}</span>}
           </Link>
         ))}
-        {visible.length === 0 && (
-          <p className="col-span-4 m-0 rounded-2xl border border-dashed border-[hsl(var(--border))] p-4 text-center text-[12px] text-[hsl(var(--muted-foreground))]">
-            No features match “{query.trim()}”.
-          </p>
-        )}
       </div>
       <div className="hidden gap-2.5 md:grid md:grid-cols-2">
         {cards.map(({ label, href, subtitle, value, icon: Icon, tone, testId }) => (
