@@ -2131,8 +2131,26 @@ export interface MySchoolAttendanceSummary {
   attendancePercent: number | null;
 }
 
+export type MySchoolAttendanceDayStatus = typeof MySchoolAttendanceDayStatus[keyof typeof MySchoolAttendanceDayStatus];
+
+
+export const MySchoolAttendanceDayStatus = {
+  present: 'present',
+  absent: 'absent',
+  late: 'late',
+  leave: 'leave',
+} as const;
+
+export interface MySchoolAttendanceDay {
+  date: string;
+  status: MySchoolAttendanceDayStatus;
+}
+
 export interface MySchoolAttendancePage {
+  /** The 50 most recent recorded days */
   items: MySchoolAttendanceItem[];
+  /** Every recorded day (date and status only) for the last 400 recorded days, newest first */
+  days: MySchoolAttendanceDay[];
   total: number;
   summary: MySchoolAttendanceSummary;
 }

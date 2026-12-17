@@ -4468,13 +4468,24 @@ components:
             - { type: "null" }
     MySchoolAttendancePage:
       type: object
-      required: [items, total, summary]
+      required: [items, days, total, summary]
       properties:
         items:
           type: array
+          description: The 50 most recent recorded days
           items: { $ref: "#/components/schemas/MySchoolAttendanceItem" }
+        days:
+          type: array
+          description: Every recorded day (date and status only) for the last 400 recorded days, newest first
+          items: { $ref: "#/components/schemas/MySchoolAttendanceDay" }
         total: { type: integer }
         summary: { $ref: "#/components/schemas/MySchoolAttendanceSummary" }
+    MySchoolAttendanceDay:
+      type: object
+      required: [date, status]
+      properties:
+        date: { type: string, format: date }
+        status: { type: string, enum: [present, absent, late, leave] }
     CalendarEventKind:
       type: string
       enum: [holiday, exam, event, ptm, working_day]

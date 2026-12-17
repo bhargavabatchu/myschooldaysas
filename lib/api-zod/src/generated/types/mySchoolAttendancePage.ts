@@ -5,11 +5,15 @@
  * Campus Live API contract
  * OpenAPI spec version: 0.1.0
  */
+import type { MySchoolAttendanceDay } from './mySchoolAttendanceDay';
 import type { MySchoolAttendanceItem } from './mySchoolAttendanceItem';
 import type { MySchoolAttendanceSummary } from './mySchoolAttendanceSummary';
 
 export interface MySchoolAttendancePage {
+  /** The 50 most recent recorded days */
   items: MySchoolAttendanceItem[];
+  /** Every recorded day (date and status only) for the last 400 recorded days, newest first */
+  days: MySchoolAttendanceDay[];
   total: number;
   summary: MySchoolAttendanceSummary;
 }

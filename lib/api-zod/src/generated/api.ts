@@ -264,7 +264,11 @@ export const GetMySchoolAttendanceResponse = zod.object({
   "status": zod.enum(['present', 'absent', 'late', 'leave']),
   "className": zod.string(),
   "sectionName": zod.string()
-})),
+})).describe('The 50 most recent recorded days'),
+  "days": zod.array(zod.object({
+  "date": zod.coerce.date(),
+  "status": zod.enum(['present', 'absent', 'late', 'leave'])
+})).describe('Every recorded day (date and status only) for the last 400 recorded days, newest first'),
   "total": zod.int(),
   "summary": zod.object({
   "presentDays": zod.int(),

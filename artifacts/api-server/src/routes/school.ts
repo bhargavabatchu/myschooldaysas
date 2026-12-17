@@ -139,6 +139,16 @@ const routes: FastifyPluginAsync = async (fastify) => {
             LIMIT 50`,
           [user.orgId, user.id],
         );
+        // Every recorded day of the last school year, for the streak,
+        // week-grid and per-month views (items stays a short recent list).
+        const days = await client.query<{ date: string; status: "present" | "absent" | "late" | "leave" }>(
+          `${dailyMarks}
+           SELECT date, status
+             FROM student_marks
+            ORDER BY date DESC
+            LIMIT 400`,
+          [user.orgId, user.id],
+        );
         const row = summary.rows[0]!;
         return {
           items: items.rows.map((item) => ({
@@ -147,6 +157,7 @@ const routes: FastifyPluginAsync = async (fastify) => {
             className: item.class_name,
             sectionName: item.section_name,
           })),
+          days: days.rows,
           total: row.total,
           summary: {
             presentDays: row.present_days,

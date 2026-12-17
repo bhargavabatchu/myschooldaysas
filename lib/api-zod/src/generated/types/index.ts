@@ -240,6 +240,8 @@ export * from './manualFeePaymentInput';
 export * from './manualFeePaymentInputPaymentMethod';
 export * from './manualFeePaymentResult';
 export * from './manualFeePaymentResultPaymentMethod';
+export * from './mySchoolAttendanceDay';
+export * from './mySchoolAttendanceDayStatus';
 export * from './mySchoolAttendanceItem';
 export * from './mySchoolAttendancePage';
 export * from './mySchoolAttendanceSummary';
