@@ -761,7 +761,8 @@ function DashboardPage({ roles, userName, requestedAcademicYear }: { roles: stri
           <div className="dashboard-ref-card">
             <h2 className="dashboard-ref-title">Fees Collection</h2>
             <div className="dashboard-ref-fees">
-              <div className="dashboard-ref-fee-chip"><span className="pg-icon-green">{formatRupees(adminInsights.fees.collectedThisYearPaise)}</span><small>Collected · {academicYear}</small></div>
+              <div className="dashboard-ref-fee-chip"><span className="pg-icon-green">{formatRupees(adminInsights.fees.collectedThisYearPaise + adminInsights.fees.outstandingThisYearPaise)}</span><small>Total · {academicYear}</small></div>
+              <div className="dashboard-ref-fee-chip"><span className="pg-icon-green">{formatRupees(adminInsights.fees.collectedThisYearPaise)}</span><small>Collected</small></div>
               <div className="dashboard-ref-fee-chip v2-red"><span className="pg-icon-red">{formatRupees(adminInsights.fees.outstandingThisYearPaise)}</span><small>Outstanding</small></div>
               <div className="dashboard-ref-fee-chip"><span className="pg-icon-blue">{formatRupees(adminInsights.fees.todayCollection.totalPaise)}</span><small>Collected today</small></div>
             </div>
@@ -769,12 +770,32 @@ function DashboardPage({ roles, userName, requestedAcademicYear }: { roles: stri
               const collected = adminInsights.fees.collectedThisYearPaise;
               const outstanding = adminInsights.fees.outstandingThisYearPaise;
               const total = collected + outstanding;
+              const slices = [
+                { name: 'Collected', value: collected, color: '#2e8b70' },
+                { name: 'Outstanding', value: outstanding, color: '#b94f47' },
+              ].filter((s) => s.value > 0);
               const percent = total > 0 ? Math.round((collected / total) * 100) : null;
               return (
-                <div className="dashboard-ref-bar">
-                  <span>{percent === null ? 'No invoices raised yet this year' : `${percent}% of ${formatRupees(total)} collected`}</span>
-                  <div><i style={{ width: `${percent === null ? 4 : Math.max(percent, 2)}%`, background: '#2e8b70' }} /></div>
-                </div>
+                <>
+                  <div className="dashboard-ref-donut">
+                    <ResponsiveContainer width="100%" height={150}>
+                      <PieChart>
+                        <Pie data={slices.length ? slices : [{ name: 'None', value: 1, color: '#e3e1d8' }]} dataKey="value" innerRadius={52} outerRadius={76} paddingAngle={2} strokeWidth={0}>
+                          {(slices.length ? slices : [{ color: '#e3e1d8' }]).map((slice, i) => <Cell key={i} fill={slice.color} />)}
+                        </Pie>
+                        <ChartTooltip contentStyle={{ borderRadius: 10, border: '1px solid #e3e1d8', fontSize: 12 }} formatter={(value: number) => formatRupees(value)} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="dashboard-ref-legend">
+                      <span><i style={{ background: '#2e8b70' }} />Collected {formatRupees(collected)}</span>
+                      <span><i style={{ background: '#b94f47' }} />Outstanding {formatRupees(outstanding)}</span>
+                    </div>
+                  </div>
+                  <div className="dashboard-ref-bar">
+                    <span>{percent === null ? 'No invoices raised yet this year' : `${percent}% of ${formatRupees(total)} collected`}</span>
+                    <div><i style={{ width: `${percent === null ? 4 : Math.max(percent, 2)}%`, background: '#2e8b70' }} /></div>
+                  </div>
+                </>
               );
             })()}
             <div className="dashboard-ref-bars">
