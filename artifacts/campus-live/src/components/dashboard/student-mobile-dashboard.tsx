@@ -50,6 +50,7 @@ type AcademicsCard = {
   icon: typeof GraduationCap;
   tone: string;
   testId: string | null;
+  tileLabel: string | null;
 };
 
 type LocalClock = {
@@ -294,6 +295,7 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
       subtitle: assignmentDetail,
       value: assignmentValue,
       icon: BookOpen,
+      tileLabel: null,
       tone: 'bg-[hsl(var(--brand-mint))] text-[hsl(var(--brand-mint-ink))]',
       testId: 'student-assignment-value',
     },
@@ -303,7 +305,8 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
       subtitle: attendanceDetail,
       value: attendanceValue,
       icon: CalendarDays,
-      tone: 'bg-[hsl(var(--status-good-bg))] text-[hsl(var(--brand-mint-ink))]',
+      tileLabel: null,
+      tone: 'bg-[hsl(var(--secondary))] text-[hsl(var(--primary))]',
       testId: 'student-attendance-value',
     },
     {
@@ -318,7 +321,8 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
             : 'Class period schedule',
       value: null,
       icon: Clock3,
-      tone: 'bg-[hsl(var(--secondary))] text-[hsl(var(--primary))]',
+      tileLabel: 'Timetable',
+      tone: 'bg-[hsl(var(--accent)/.2)] text-[hsl(var(--foreground))]',
       testId: null,
     },
     {
@@ -327,7 +331,8 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
       subtitle: resultsDetail,
       value: resultsValue,
       icon: FileText,
-      tone: 'bg-[hsl(var(--accent)/.16)] text-[hsl(var(--foreground))]',
+      tileLabel: 'Results',
+      tone: 'bg-[hsl(var(--destructive)/.12)] text-[hsl(var(--destructive))]',
       testId: 'student-results-value',
     },
     {
@@ -336,7 +341,8 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
       subtitle: feesDetail,
       value: feesValue,
       icon: CreditCard,
-      tone: 'bg-[hsl(var(--accent)/.16)] text-[hsl(var(--foreground))]',
+      tileLabel: null,
+      tone: 'bg-[hsl(var(--brand-accent)/.3)] text-[hsl(var(--brand-forest))]',
       testId: 'student-fees-value',
     },
     {
@@ -347,6 +353,7 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
         : 'You’re up to date',
       value: null,
       icon: Radio,
+      tileLabel: 'Notices',
       tone: 'bg-[hsl(var(--muted))] text-[hsl(var(--foreground))]',
       testId: null,
     },
@@ -356,7 +363,8 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
       subtitle: nextCalendarEvent ? nextCalendarEvent.title : 'Upcoming events & holidays',
       value: null,
       icon: Activity,
-      tone: 'bg-[hsl(var(--brand-mint))] text-[hsl(var(--brand-mint-ink))]',
+      tileLabel: 'Calendar',
+      tone: 'bg-[hsl(var(--status-good)/.18)] text-[hsl(var(--brand-forest))]',
       testId: null,
     },
     {
@@ -365,7 +373,8 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
       subtitle: 'School photos & moments',
       value: null,
       icon: Lightbulb,
-      tone: 'bg-[hsl(var(--secondary))] text-[hsl(var(--primary))]',
+      tileLabel: null,
+      tone: 'bg-[hsl(var(--board-green)/.2)] text-[hsl(var(--brand-ink))]',
       testId: null,
     },
   ];
@@ -383,7 +392,7 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
             <GraduationCap size={21} strokeWidth={1.8} />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="m-0 truncate text-[13px] font-extrabold uppercase tracking-[.06em] md:text-[14px]">{SCHOOL_NAME}</p>
+            <p className="m-0 line-clamp-2 text-[12px] font-extrabold uppercase leading-tight tracking-[.03em] md:text-[14px]">{SCHOOL_NAME}</p>
             <p className="m-0 mt-0.5 flex items-center gap-1.5 truncate text-[12px] font-bold text-white/85">
               <UserRound size={13} className="shrink-0" aria-hidden="true" />
               <span className="truncate">{studentName.toUpperCase()}</span>
@@ -403,10 +412,12 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
           </Link>
           <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-white/70 bg-[hsl(var(--brand-mint))] text-[13px] font-extrabold text-[hsl(var(--brand-mint-ink))]">
             {photoSrc
-              ? <img src={photoSrc} alt={`${studentName}'s photo`} className="h-full w-full object-cover" />
+              ? <img src={photoSrc} alt={`${studentName}'s photo`} data-testid="student-photo" className="h-full w-full object-cover" />
               : initials(studentName)}
           </div>
         </div>
+        {/* Class, assignments, fees and attendance all sit in this one bar;
+            there is no second student card below it. */}
         <div className="relative mt-2.5 flex flex-wrap items-center gap-1.5">
           <span className="rounded-full bg-white/12 px-2.5 py-1 text-[10px] font-bold tracking-tight">
             {sections.isLoading ? 'Loading class…' : sectionLabel}
@@ -414,6 +425,26 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
           <span className="rounded-full bg-white/12 px-2.5 py-1 text-[10px] font-bold tracking-tight" data-testid="student-assignment-value">
             {assignmentValue === 'Loading' ? 'Assignments loading…' : `${pendingAssignmentCount} pending assignment${pendingAssignmentCount === 1 ? '' : 's'}`}
           </span>
+          <Link
+            href="/fees"
+            className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[10px] font-extrabold text-[hsl(var(--foreground))] shadow-sm transition active:scale-95"
+            aria-label={`Fee balance: ${feesValue}. ${feesDetail}`}
+          >
+            <IndianRupee size={13} strokeWidth={2.2} />
+            <span data-testid="student-fees-value">
+              {feesValue === 'Loading' ? 'Checking fees…' : feesValue === 'Unavailable' ? 'Fees unavailable' : feesValue === 'All clear' ? 'No fees due' : `Fee due ${feesValue}`}
+            </span>
+          </Link>
+          <Link
+            href="/attendance"
+            className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[10px] font-extrabold text-[hsl(var(--foreground))] shadow-sm transition active:scale-95"
+            aria-label={`Attendance: ${attendanceValue}. ${attendanceDetail}`}
+          >
+            <Flame size={13} strokeWidth={2.2} className="text-[hsl(var(--brand-accent))]" />
+            <span data-testid="student-attendance-value">
+              {attendanceValue === 'Loading' ? 'Checking attendance…' : attendanceValue === 'Unavailable' ? 'Attendance unavailable' : attendanceValue === 'Not recorded' ? 'No attendance yet' : `${attendanceValue} attendance`}
+            </span>
+          </Link>
         </div>
       </section>
       {thoughtOfTheDay && (
@@ -427,64 +458,11 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
           </span>
           <h2 id="student-thought-title" className="m-0 line-clamp-2 text-[12px] font-semibold leading-snug text-[hsl(var(--muted-foreground))]">
             <span className="font-extrabold uppercase tracking-[.1em] text-[hsl(var(--brand-accent))]">Thought of the day: </span>
-            {thoughtOfTheDay.thought} {thoughtOfTheDay.prompt}
+            {thoughtOfTheDay.thought}
           </h2>
         </section>
       )}
 
-
-      <section
-        className="relative overflow-hidden rounded-[20px] border border-[hsl(var(--brand-mint))] bg-[hsl(var(--paper))] p-3 md:p-6"
-        aria-label="Student welcome"
-      >
-        <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full border border-[hsl(var(--brand-mint))] md:h-28 md:w-28" />
-        <div className="pointer-events-none absolute -bottom-10 -left-6 h-20 w-20 rounded-full bg-[hsl(var(--brand-mint)/.5)] md:h-24 md:w-24" />
-        {/* Phones: photo on the left and one line per detail. Wider screens keep
-            the larger photo on the right. */}
-        <div className="relative flex items-center gap-3 md:justify-between md:gap-4">
-          {photoSrc && (
-            <img
-              src={photoSrc}
-              alt={`${studentName}'s photo`}
-              data-testid="student-photo"
-              className="order-first h-14 w-14 shrink-0 rounded-full border-2 border-[hsl(var(--card))] bg-[hsl(var(--brand-mint))] object-cover shadow-sm md:order-last md:h-28 md:w-28 md:border-4"
-            />
-          )}
-          <div className="min-w-0 flex-1">
-            <p className="m-0 truncate text-[10px] font-bold text-[hsl(var(--muted-foreground))] md:text-[11px]">
-              {clock?.greeting ?? 'Welcome'} · {clock?.dateLabel ?? 'Your school day'}
-            </p>
-            <h1 className="display m-0 truncate text-[20px] font-extrabold leading-tight tracking-[-.02em] text-[hsl(var(--brand-ink))] md:mt-1 md:text-[30px]">
-              {studentName}
-            </h1>
-            <p className="m-0 truncate text-[11px] font-semibold text-[hsl(var(--muted-foreground))] md:mt-0.5 md:text-[12px]">
-              {sections.isLoading ? 'Loading your class…' : sectionLabel}
-            </p>
-          </div>
-        </div>
-        <div className="relative mt-2.5 flex flex-wrap items-center gap-1.5 md:mt-3.5 md:gap-2">
-          <Link
-            href="/fees"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[hsl(var(--card))] px-2.5 py-1 text-[10px] font-extrabold text-[hsl(var(--foreground))] shadow-sm transition active:scale-95 md:px-3 md:py-1.5 md:text-[11px]"
-            aria-label={`Fee balance: ${feesValue}. ${feesDetail}`}
-          >
-            <IndianRupee size={13} strokeWidth={2.2} />
-            <span data-testid="student-fees-value">
-              {feesValue === 'Loading' ? 'Checking fees…' : feesValue === 'Unavailable' ? 'Fees unavailable' : feesValue === 'All clear' ? 'No fees due' : `Fee due ${feesValue}`}
-            </span>
-          </Link>
-          <Link
-            href="/attendance"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[hsl(var(--card))] px-2.5 py-1 text-[10px] font-extrabold text-[hsl(var(--foreground))] shadow-sm transition active:scale-95 md:px-3 md:py-1.5 md:text-[11px]"
-            aria-label={`Attendance: ${attendanceValue}. ${attendanceDetail}`}
-          >
-            <Flame size={13} strokeWidth={2.2} className="text-[hsl(var(--brand-accent))]" />
-            <span data-testid="student-attendance-value">
-              {attendanceValue === 'Loading' ? 'Checking attendance…' : attendanceValue === 'Unavailable' ? 'Attendance unavailable' : attendanceValue === 'Not recorded' ? 'No attendance yet' : `${attendanceValue} attendance`}
-            </span>
-          </Link>
-        </div>
-      </section>
 
       <AcademicsGrid cards={academicsCards} />
 
@@ -693,7 +671,7 @@ function AcademicsGrid({ cards }: { cards: AcademicsCard[] }) {
         Academics
       </h2>
       <div className="grid grid-cols-4 gap-2 md:hidden">
-        {cards.map(({ label, href, subtitle, icon: Icon, tone, testId }) => (
+        {cards.map(({ label, tileLabel, href, subtitle, icon: Icon, tone, testId }) => (
           <Link
             key={href}
             href={href}
@@ -703,7 +681,7 @@ function AcademicsGrid({ cards }: { cards: AcademicsCard[] }) {
             <span className={`grid h-11 w-11 place-items-center rounded-[14px] ${tone}`}>
               <Icon size={19} strokeWidth={1.9} />
             </span>
-            <span className="text-[11px] font-extrabold leading-tight tracking-tight">{label}</span>
+            <span className="w-full truncate text-[11px] font-extrabold leading-tight tracking-tight">{tileLabel ?? label}</span>
             {testId && <span data-testid={testId} className="hidden">{subtitle}</span>}
           </Link>
         ))}
