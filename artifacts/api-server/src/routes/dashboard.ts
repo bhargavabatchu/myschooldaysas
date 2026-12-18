@@ -177,7 +177,10 @@ router.get("/dashboard/overview", requireAuth, async (req, res, next) => {
       let adminInsights;
       if (isAdmin) {
         const attendance = await client.query(
-          `SELECT CURRENT_DATE::text AS attendance_date,
+          // The school's calendar date (Asia/Kolkata), not the server's UTC
+          // date — registers are filled with the IST date, and using UTC
+          // made this evening's attendance invisible until 5:30 AM.
+          `SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')::date::text AS attendance_date,
                   COUNT(marks.id)::int AS marked_students,
                   COUNT(*) FILTER (WHERE marks.status IN ('present', 'late'))::int AS present_students,
                   ROUND(
@@ -189,7 +192,7 @@ router.get("/dashboard/overview", requireAuth, async (req, res, next) => {
              JOIN school.attendance_marks marks
                ON marks.org_id = attendance.org_id AND marks.session_id = attendance.id
             WHERE attendance.org_id = $1
-              AND attendance.attendance_date = CURRENT_DATE
+              AND attendance.attendance_date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')::date
               AND attendance.period IS NULL`,
           [user.orgId],
         );
