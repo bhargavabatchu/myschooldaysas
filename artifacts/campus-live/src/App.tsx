@@ -748,10 +748,10 @@ function DashboardPage({ roles, userName, requestedAcademicYear }: { roles: stri
                     <ChartTooltip contentStyle={{ borderRadius: 10, border: '1px solid #e3e1d8', fontSize: 12 }} />
                   </PieChart>
                 </ResponsiveContainer>
-                <div className="dashboard-ref-legend">
-                  <span><i style={{ background: '#2e8b70' }} />Present {present}</span>
-                  <span><i style={{ background: '#b94f47' }} />Absent {absent}</span>
-                  <span><i style={{ background: '#e3e1d8' }} />Not marked {Math.max(0, adminInsights.attendanceToday.markedStudents - present - absent) || adminInsights.attendanceToday.markedStudents === 0 ? '—' : ''}</span>
+                <div className="dashboard-ref-fees">
+                  <div className="dashboard-ref-fee-chip"><span>{present}</span><small>Present</small></div>
+                  <div className="dashboard-ref-fee-chip v2-red"><span>{absent}</span><small>Absent</small></div>
+                  <div className="dashboard-ref-fee-chip"><span>—</span><small>Not marked</small></div>
                 </div>
                 <Link href="/attendance" className="dashboard-text-link">View report <ArrowRight size={13} /></Link>
               </div>;
