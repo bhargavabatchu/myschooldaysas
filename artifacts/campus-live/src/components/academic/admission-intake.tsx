@@ -93,7 +93,7 @@ function parseAdmissionCsv(text: string): AdmissionRow[] {
       index >= 0 ? values[index]?.trim() || undefined : undefined,
     ])),
   })) as AdmissionRow[];
-  if (rows.length > 20) throw new Error("A batch can contain at most 20 students.");
+  if (rows.length > 50) throw new Error("A batch can contain at most 50 students.");
   return rows;
 }
 
@@ -329,7 +329,7 @@ export function AdmissionIntake({ sections }: { sections: SectionSummary[] }) {
             </label>
           </div>
           <textarea className="field mt-1.5 min-h-32 font-mono text-xs" value={csvText} onChange={(event) => { setCsvText(event.target.value); clearResults(); }} placeholder={"name,email,admissionNo,dateOfBirth,gender,phone,address,bloodGroup,guardianName,guardianEmail,guardianPhone,guardianRelationship\nAsha Rao,asha@example.com,ADM-1001,2015-04-12,Female,9876543210,\"12 Park Road\",O+,Mira Rao,mira@example.com,9876500000,Mother"} />
-          <p className="mb-0 mt-1 text-xs text-[hsl(var(--muted-foreground))]">Required headers: name, email, admissionNo. Profile and guardian columns are optional. Up to 20 students per batch.</p>
+          <p className="mb-0 mt-1 text-xs text-[hsl(var(--muted-foreground))]">Required headers: name, email, admissionNo. Profile and guardian columns are optional. Up to 50 students per batch.</p>
         </div>}
 
         {csvError && <p role="alert" className="m-0 text-xs text-[hsl(var(--destructive))] md:col-span-2">{csvError}</p>}

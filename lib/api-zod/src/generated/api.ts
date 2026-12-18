@@ -2404,7 +2404,7 @@ export const previewStudentAdmissionsBodyRowsItemGuardianPhoneMax = 32;
 
 export const previewStudentAdmissionsBodyRowsItemGuardianRelationshipMax = 40;
 
-export const previewStudentAdmissionsBodyRowsMax = 20;
+export const previewStudentAdmissionsBodyRowsMax = 50;
 
 
 
@@ -2509,7 +2509,7 @@ export const createStudentAdmissionsBodyRowsItemGuardianPhoneMax = 32;
 
 export const createStudentAdmissionsBodyRowsItemGuardianRelationshipMax = 40;
 
-export const createStudentAdmissionsBodyRowsMax = 20;
+export const createStudentAdmissionsBodyRowsMax = 50;
 
 
 

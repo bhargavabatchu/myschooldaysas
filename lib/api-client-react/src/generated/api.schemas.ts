@@ -1137,7 +1137,7 @@ export interface AdmissionBatchInput {
   confirmNameMatches?: boolean;
   /**
      * @minItems 1
-     * @maxItems 20
+     * @maxItems 50
      */
   rows: AdmissionBatchInputRowsItem[];
 }
