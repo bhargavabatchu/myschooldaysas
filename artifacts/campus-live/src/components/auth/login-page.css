@@ -49,13 +49,14 @@
 
 .premium-crest {
   display: grid;
-  width: 48px;
-  height: 48px;
+  width: 68px;
+  height: 68px;
   flex: 0 0 auto;
   place-items: center;
   border: 1px solid rgba(239, 226, 193, .34);
   border-radius: 50%;
-  background: rgba(228, 209, 165, .12);
+  background: #ffffff;
+  padding: 5px;
   color: #e3c995;
 }
 
@@ -255,7 +256,7 @@
   .premium-story { display: none; }
   .premium-form-panel { min-height: 100dvh; justify-content: flex-start; padding: 27px 24px 78px; }
   .premium-mobile-brand { display: flex; width: 100%; align-items: center; gap: 12px; margin-bottom: clamp(52px, 13vh, 100px); }
-  .premium-mobile-brand .premium-crest { width: 43px; height: 43px; border-color: #d9d3c1; background: #eeebe1; color: #1c5947; }
+  .premium-mobile-brand .premium-crest { width: 52px; height: 52px; border-color: #d9d3c1; background: #ffffff; color: #1c5947; }
   .premium-mobile-brand .premium-school-name { font-size: 13px; }
   .premium-mobile-brand .premium-platform { color: #7d877f; font-size: 9px; }
   .premium-form-wrap { max-width: 440px; }
