@@ -34,7 +34,7 @@ import {
   useGetSections,
   useGetTimetable,
 } from '@workspace/api-client-react';
-import { PLATFORM_NAME, SCHOOL_NAME } from '@/lib/branding';
+import { PLATFORM_NAME, SCHOOL_LOGO_URL, SCHOOL_NAME } from '@/lib/branding';
 import { LatestSchoolHighlights } from '@/components/highlights/highlights-page';
 import { usePhotoObjectUrl } from '@/components/academic/use-photo-object-url';
 import { BadgesPanel, studentBadges, TodayPanel } from '@/components/dashboard/student-today-panel';
@@ -403,8 +403,8 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
       >
         <div className="pointer-events-none absolute -right-10 -top-14 h-32 w-32 rounded-full border border-white/10" />
         <div className="relative flex items-center gap-3">
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-white text-[hsl(var(--brand-forest))] md:h-11 md:w-11">
-            <GraduationCap size={21} strokeWidth={1.8} />
+          <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[14px] bg-white md:h-11 md:w-11">
+            <img src={SCHOOL_LOGO_URL} alt={`${SCHOOL_NAME} crest`} className="h-full w-full object-contain" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="m-0 line-clamp-2 text-[12px] font-extrabold uppercase leading-tight tracking-[.03em] md:text-[14px]">{SCHOOL_NAME}</p>

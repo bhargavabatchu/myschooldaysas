@@ -61,7 +61,7 @@ import { FeeReceiptPage, FeesPage } from '@/components/fees/fees-page';
 import { EnrollmentLifecycle } from '@/components/academic/enrollment-lifecycle';
 import { AdmissionsInbox, PublicAdmissionForm } from '@/components/admissions';
 import { AnnouncementsPage } from '@/components/announcements/announcements-page';
-import { PLATFORM_NAME, SCHOOL_NAME } from '@/lib/branding';
+import { PLATFORM_NAME, SCHOOL_LOGO_URL, SCHOOL_NAME } from '@/lib/branding';
 import { liveClassesEnabled } from '@/lib/features';
 import { PwaInstallButton } from '@/components/pwa/pwa-install-button';
 import { StudentDashboard, StudentMobileNavigation } from '@/components/dashboard/student-mobile-dashboard';
@@ -343,7 +343,7 @@ function AppShell({
   return <div className={`signed-in-shell min-h-[100dvh] md:flex ${isDashboard ? 'dashboard-app-shell' : ''}`}>
     <aside className={`fixed inset-y-0 left-0 z-40 flex w-[260px] flex-col bg-[hsl(var(--sidebar))] px-4 py-5 text-[hsl(var(--sidebar-foreground))] transition-transform md:translate-x-0 ${mobileNav ? 'translate-x-0' : '-translate-x-full'}`}>
       <div className="mb-9 flex items-center gap-3 px-2">
-        <div className={`grid h-10 w-10 place-items-center rounded-xl bg-[hsl(var(--primary))] text-white ${isDashboard ? 'dashboard-shell-crest' : ''}`}><GraduationCap size={22}/></div>
+        <div className={`grid h-10 w-10 place-items-center overflow-hidden rounded-xl bg-white ${isDashboard ? 'dashboard-shell-crest' : ''}`}><img src={SCHOOL_LOGO_URL} alt="" className="h-full w-full object-contain" /></div>
         <div className="min-w-0"><div className="display text-[14px] font-extrabold leading-tight tracking-tight">{SCHOOL_NAME}</div><div className="mt-1 text-[9px] uppercase tracking-[.14em] opacity-60">Powered by {PLATFORM_NAME}</div></div>
         <button aria-label="Close navigation" className="ml-auto text-white/60 md:hidden" onClick={() => setMobileNav(false)}><X size={18}/></button>
       </div>
@@ -464,7 +464,7 @@ function LoginPage() {
       <div className="premium-orbit premium-orbit-one" aria-hidden="true"/>
       <div className="premium-orbit premium-orbit-two" aria-hidden="true"/>
       <div className="premium-story-top">
-        <div className="premium-crest" aria-hidden="true"><GraduationCap size={25} strokeWidth={1.7}/></div>
+        <div className="premium-crest overflow-hidden"><img src={SCHOOL_LOGO_URL} alt="" className="h-full w-full object-contain" /></div>
         <div>
           <p className="premium-school-name">{SCHOOL_NAME}</p>
           <p className="premium-platform">{PLATFORM_NAME}</p>
@@ -486,7 +486,7 @@ function LoginPage() {
 
     <section className="premium-form-panel" aria-label="Sign in">
       <div className="premium-mobile-brand">
-        <div className="premium-crest" aria-hidden="true"><GraduationCap size={23} strokeWidth={1.7}/></div>
+        <div className="premium-crest overflow-hidden"><img src={SCHOOL_LOGO_URL} alt="" className="h-full w-full object-contain" /></div>
         <div>
           <p className="premium-school-name">{SCHOOL_NAME}</p>
           <p className="premium-platform">{PLATFORM_NAME}</p>
