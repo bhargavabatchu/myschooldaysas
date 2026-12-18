@@ -666,7 +666,6 @@ function DashboardPage({ roles, userName, requestedAcademicYear }: { roles: stri
     { academicYear: adminInsights?.fees.academicYear || '2026-27', limit: 1 },
     { query: { enabled: Boolean(adminInsights) } },
   );
-  const latestStudents = useGetStudents({ limit: 6 }, { query: { enabled: Boolean(adminInsights) } });
   const schoolToday = new Date();
   const todayDateKey = schoolDateKey(schoolToday);
   const calendarParams = useMemo(
@@ -782,23 +781,6 @@ function DashboardPage({ roles, userName, requestedAcademicYear }: { roles: stri
               : card;
           })}
         </section>
-        {adminInsights && latestStudents.data?.items?.length ? <section className="dashboard-students-compact" aria-label="Latest students">
-          <div className="dashboard-chart-head">
-            <span className="dashboard-panel-kicker">PEOPLE · LATEST</span>
-            <h2>Students</h2>
-            <Link href="/admin/students" className="dashboard-text-link">View all <ArrowRight size={13}/></Link>
-          </div>
-          <div className="dashboard-students-rows">
-            {latestStudents.data.items.map((student) => (
-              <div key={student.id} className="dashboard-student-row">
-                <span className="dashboard-student-avatar">{student.name.slice(0, 1).toUpperCase()}</span>
-                <span className="dashboard-student-name">{student.name}</span>
-                <span className="dashboard-student-class">{student.className ?? '—'}{student.sectionName ? ` · ${student.sectionName}` : ''}</span>
-                <span className="dashboard-student-pill">Active</span>
-              </div>
-            ))}
-          </div>
-        </section> : null}
         {adminInsights && <section className="dashboard-admin-actions" aria-label="Quick actions" data-testid="dashboard-admin-actions">
           <div className="dashboard-admin-actions-heading"><h2>Quick actions</h2><span>Common school tasks</span></div>
           <nav className="admin-quick-actions" aria-label="Administrative shortcuts">
