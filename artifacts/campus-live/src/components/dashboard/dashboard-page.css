@@ -1275,7 +1275,7 @@
 @media (max-width: 639px) { .pg-stats { grid-template-columns: 1fr; } }
 
 /* ===== Reference-style 3-card analytics row ===== */
-.dashboard-ref-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.dashboard-ref-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 10px; }
 .dashboard-ref-card { background: #fffdf8; border: 1px solid #e3e1d8; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
 .dashboard-ref-title { font-family: Manrope, sans-serif; font-size: 14px; font-weight: 800; margin: 0; }
 .dashboard-ref-donut { display: flex; flex-direction: column; gap: 4px; }

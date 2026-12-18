@@ -765,6 +765,18 @@ function DashboardPage({ roles, userName, requestedAcademicYear }: { roles: stri
               <div className="dashboard-ref-fee-chip v2-red"><span className="pg-icon-red">{formatRupees(adminInsights.fees.outstandingThisYearPaise)}</span><small>Outstanding</small></div>
               <div className="dashboard-ref-fee-chip"><span className="pg-icon-blue">{formatRupees(adminInsights.fees.todayCollection.totalPaise)}</span><small>Collected today</small></div>
             </div>
+            {(() => {
+              const collected = adminInsights.fees.collectedThisYearPaise;
+              const outstanding = adminInsights.fees.outstandingThisYearPaise;
+              const total = collected + outstanding;
+              const percent = total > 0 ? Math.round((collected / total) * 100) : null;
+              return (
+                <div className="dashboard-ref-bar">
+                  <span>{percent === null ? 'No invoices raised yet this year' : `${percent}% of ${formatRupees(total)} collected`}</span>
+                  <div><i style={{ width: `${percent === null ? 4 : Math.max(percent, 2)}%`, background: '#2e8b70' }} /></div>
+                </div>
+              );
+            })()}
             <div className="dashboard-ref-bars">
               <div className="dashboard-ref-bar"><span>Paid invoices {feeStatus.data?.summary.paid ?? '—'}</span><div><i style={{ width: '70%', background: '#2e8b70' }} /></div></div>
               <div className="dashboard-ref-bar"><span>Partially paid {feeStatus.data?.summary.partial ?? '—'}</span><div><i style={{ width: '35%', background: '#dc8b43' }} /></div></div>
@@ -772,19 +784,6 @@ function DashboardPage({ roles, userName, requestedAcademicYear }: { roles: stri
               <div className="dashboard-ref-bar"><span>Overdue {adminInsights.fees.overdueInvoiceCount}</span><div><i style={{ width: '25%', background: '#b94f47' }} /></div></div>
             </div>
             <Link href="/admin/reports" className="dashboard-text-link">Fee dues report <ArrowRight size={13} /></Link>
-          </div>
-
-          <div className="dashboard-ref-card">
-            <h2 className="dashboard-ref-title">Joiners &amp; leavers — 12 months</h2>
-            {!!trends.data && trends.data.series.length >= 3 ? <ResponsiveContainer width="100%" height={170}>
-              <AreaChart data={trends.data.series} margin={{ top: 6, right: 8, left: -20, bottom: 0 }}>
-                <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#7d877f' }} tickFormatter={(m: string) => `${m.slice(5)}/${m.slice(2, 4)}`} interval="preserveStartEnd" axisLine={false} tickLine={false} />
-                <ChartTooltip cursor={{ stroke: '#d9d3c1' }} contentStyle={{ borderRadius: 10, border: '1px solid #e3e1d8', fontSize: 12 }} formatter={(value: number, name) => [value, name === 'joiners' ? 'Joiners' : 'Leavers']} />
-                <Area type="monotone" dataKey="joiners" stroke="#2e8b70" strokeWidth={2} fill="#2e8b70" fillOpacity={0.14} />
-                <Area type="monotone" dataKey="leavers" stroke="#b94f47" strokeWidth={2} fill="#b94f47" fillOpacity={0.1} />
-              </AreaChart>
-            </ResponsiveContainer> : <div className="dashboard-chart-empty">Enrollment history starts {trends.data?.series?.length ? 'this term' : 'when the school year begins'} — the trend appears once three months are recorded.</div>}
-            <Link href="/admin/reports" className="dashboard-text-link">Full report <ArrowRight size={13} /></Link>
           </div>
         </section>}
         {adminInsights && <section className="dashboard-admin-actions" aria-label="Quick actions" data-testid="dashboard-admin-actions">
