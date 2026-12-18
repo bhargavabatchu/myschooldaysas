@@ -791,19 +791,9 @@ function DashboardPage({ roles, userName, requestedAcademicYear }: { roles: stri
                       <span><i style={{ background: '#b94f47' }} />Outstanding {formatRupees(outstanding)}</span>
                     </div>
                   </div>
-                  <div className="dashboard-ref-bar">
-                    <span>{percent === null ? 'No invoices raised yet this year' : `${percent}% of ${formatRupees(total)} collected`}</span>
-                    <div><i style={{ width: `${percent === null ? 4 : Math.max(percent, 2)}%`, background: '#2e8b70' }} /></div>
-                  </div>
                 </>
               );
             })()}
-            <div className="dashboard-ref-bars">
-              <div className="dashboard-ref-bar"><span>Paid invoices {feeStatus.data?.summary.paid ?? '—'}</span><div><i style={{ width: '70%', background: '#2e8b70' }} /></div></div>
-              <div className="dashboard-ref-bar"><span>Partially paid {feeStatus.data?.summary.partial ?? '—'}</span><div><i style={{ width: '35%', background: '#dc8b43' }} /></div></div>
-              <div className="dashboard-ref-bar"><span>Not paid {feeStatus.data?.summary.unpaid ?? '—'}</span><div><i style={{ width: '55%', background: '#b94f47' }} /></div></div>
-              <div className="dashboard-ref-bar"><span>Overdue {adminInsights.fees.overdueInvoiceCount}</span><div><i style={{ width: '25%', background: '#b94f47' }} /></div></div>
-            </div>
             <Link href="/admin/reports" className="dashboard-text-link">Fee dues report <ArrowRight size={13} /></Link>
           </div>
         </section>}
