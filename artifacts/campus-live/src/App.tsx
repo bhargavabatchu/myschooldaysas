@@ -704,6 +704,7 @@ function DashboardPage({ roles, userName, requestedAcademicYear }: { roles: stri
         <div className="dashboard-eyebrow"><span aria-hidden="true"/>ST JOSEPH’S · SCHOOL DAY</div>
         <h1 id="dashboard-welcome-title">Good to see you{data?.userName ? <>, <em>{data.userName.split(' ')[0]}</em></> : null}.</h1>
       </div>
+      <div className="dashboard-welcome-date">{schoolToday.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
     </section>
     <QueryState loading={overview.isLoading} error={overview.error} empty={!data} retry={() => overview.refetch()}>
       {data && <div className="dashboard-content">
