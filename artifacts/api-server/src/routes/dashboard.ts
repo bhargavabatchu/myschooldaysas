@@ -78,10 +78,18 @@ router.get("/dashboard/overview", requireAuth, async (req, res, next) => {
              WHERE e.org_id = $1 AND e.status = 'active') AS students,
            (SELECT COUNT(DISTINCT vs.class_id)::int FROM visible_sections vs) AS classes,
            (SELECT COUNT(*)::int FROM visible_sections) AS sections,
-           (SELECT COUNT(DISTINCT st.teacher_user_id)::int
-              FROM academic.section_teachers st
-             WHERE st.org_id = $1
-               AND ($2::boolean OR st.teacher_user_id = $4)) AS teachers`,
+           (SELECT COUNT(DISTINCT t.teacher_user_id)::int
+              FROM (
+                SELECT st.teacher_user_id
+                  FROM academic.section_teachers st
+                 WHERE st.org_id = $1
+                   AND ($2::boolean OR st.teacher_user_id = $4)
+                UNION
+                SELECT ta.teacher_user_id
+                  FROM academic.teacher_assignments ta
+                 WHERE ta.org_id = $1
+                   AND ($2::boolean OR ta.teacher_user_id = $4)
+              ) t) AS teachers`,
         [user.orgId, isAdmin, isTeacher, user.id, isStudent, isParent],
       );
 
