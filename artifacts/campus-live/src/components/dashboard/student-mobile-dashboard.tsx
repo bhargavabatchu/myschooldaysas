@@ -37,6 +37,8 @@ import {
 import { PLATFORM_NAME, SCHOOL_NAME } from '@/lib/branding';
 import { LatestSchoolHighlights } from '@/components/highlights/highlights-page';
 import { usePhotoObjectUrl } from '@/components/academic/use-photo-object-url';
+import { BadgesPanel, studentBadges, TodayPanel } from '@/components/dashboard/student-today-panel';
+import type { AttendanceDay } from '@/components/attendance/attendance-insights';
 
 type StudentMobileDashboardProps = {
   userName: string;
@@ -63,6 +65,9 @@ type LocalClock = {
 };
 
 const weekdayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+// Stable empty list so the badges calculation does not rerun on every render.
+const EMPTY_DAYS: AttendanceDay[] = [];
 
 const dailyThoughts = [
   { thought: 'Curiosity helps learning grow.', prompt: 'Ask one question about something you notice today.' },
@@ -235,6 +240,16 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
     : 0;
 
   const attendanceSummary = attendance.data?.summary;
+  // Streaks and badges are derived from the attendance marks and assignments
+  // the school has already recorded; nothing is stored separately.
+  const progress = useMemo(() => studentBadges({
+    days: attendance.data?.days ?? EMPTY_DAYS,
+    countedDays: attendance.data?.summary?.countedDays ?? 0,
+    lateDays: attendance.data?.summary?.lateDays ?? 0,
+    attendancePercent: attendance.data?.summary?.attendancePercent ?? null,
+    publishedAssignments: publishedAssignments.length,
+    pendingAssignments: pendingAssignmentCount,
+  }), [attendance.data, publishedAssignments.length, pendingAssignmentCount]);
   const attendanceValue = attendance.isLoading
     ? 'Loading'
     : attendance.isError
@@ -465,6 +480,21 @@ export function StudentDashboard({ userName }: StudentMobileDashboardProps) {
 
 
       <AcademicsGrid cards={academicsCards} />
+
+      <div className="grid gap-5 md:grid-cols-2">
+        <TodayPanel
+          dateLabel={clock?.dateLabel ?? null}
+          currentSlot={currentSlot}
+          nextSlot={nextSlot}
+          todaySlotCount={todaySlots.length}
+          classesLoading={timetable.isLoading || clock === null}
+          homeworkCount={pendingAssignmentCount}
+          nearestHomework={pendingAssignments[0]}
+          homeworkState={assignments.isLoading ? 'loading' : assignments.isError ? 'error' : 'ready'}
+          nextEvent={nextCalendarEvent}
+        />
+        <BadgesPanel streak={progress.streak} badges={progress.badges} />
+      </div>
 
       <div className="grid gap-5 lg:grid-cols-[1.15fr_.85fr]">
         <div className="space-y-5">
