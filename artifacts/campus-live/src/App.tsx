@@ -774,22 +774,13 @@ function DashboardPage({ roles, userName, requestedAcademicYear }: { roles: stri
                 { name: 'Collected', value: collected, color: '#2e8b70' },
                 { name: 'Outstanding', value: outstanding, color: '#b94f47' },
               ].filter((s) => s.value > 0);
-              const trend = adminInsights.fees.collectionTrend ?? [];
-              const maxMonth = Math.max(1, ...trend.map(m => m.collectedPaise));
+              const percent = total > 0 ? Math.round((collected / total) * 100) : null;
               return (
                 <>
-                  {trend.length > 0 && <div className="dashboard-ref-bars" aria-label="Monthly fee collection">
-                    {trend.map(month => (
-                      <div className="dashboard-ref-bar" key={month.month}>
-                        <span>{month.month.slice(5)}/{month.month.slice(2, 4)} · {formatRupees(month.collectedPaise)}</span>
-                        <div><i style={{ width: `${Math.max(month.collectedPaise > 0 ? 4 : 0, Math.round((month.collectedPaise / maxMonth) * 100))}%`, background: '#2e8b70' }} /></div>
-                      </div>
-                    ))}
-                  </div>}
                   <div className="dashboard-ref-donut">
-                    <ResponsiveContainer width="100%" height={122}>
+                    <ResponsiveContainer width="100%" height={150}>
                       <PieChart>
-                        <Pie data={slices.length ? slices : [{ name: 'None', value: 1, color: '#e3e1d8' }]} dataKey="value" innerRadius={42} outerRadius={62} paddingAngle={2} strokeWidth={0}>
+                        <Pie data={slices.length ? slices : [{ name: 'None', value: 1, color: '#e3e1d8' }]} dataKey="value" innerRadius={52} outerRadius={76} paddingAngle={2} strokeWidth={0}>
                           {(slices.length ? slices : [{ color: '#e3e1d8' }]).map((slice, i) => <Cell key={i} fill={slice.color} />)}
                         </Pie>
                         <ChartTooltip contentStyle={{ borderRadius: 10, border: '1px solid #e3e1d8', fontSize: 12 }} formatter={(value: number) => formatRupees(value)} />
