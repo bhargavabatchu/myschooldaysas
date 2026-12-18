@@ -347,8 +347,7 @@ function AppShell({
         <div className="min-w-0"><div className="display text-[14px] font-extrabold leading-tight tracking-tight">{SCHOOL_NAME}</div><div className="mt-1 text-[9px] uppercase tracking-[.14em] opacity-60">Powered by {PLATFORM_NAME}</div></div>
         <button aria-label="Close navigation" className="ml-auto text-white/60 md:hidden" onClick={() => setMobileNav(false)}><X size={18}/></button>
       </div>
-      <div className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[.17em] text-white/40">Workspace</div>
-       <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto pb-4">
+      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto pb-4">
         {navGroups.map(group => group.items.length > 0 && <div key={group.label}>
           <div className="mb-1 mt-4 px-3 text-[10px] font-bold uppercase tracking-[.17em] text-white/40 first:mt-0">{group.label}</div>
           {group.items.map(item => {
