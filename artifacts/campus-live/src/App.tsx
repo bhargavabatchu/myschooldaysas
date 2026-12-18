@@ -907,14 +907,11 @@ function SessionRow({ session, action }: { session: LiveSession; action?: React.
 }
 function StatusTag({ status }: { status: string }) { return <span className={`tag ${status === 'live' ? 'tag-live' : ''}`}>{status}</span>; }
 function StudentRegistryStatusTag({ status, endedReason }: { status: string; endedReason?: string }) {
-  const labels: Record<string, string> = {
-    transferred: "Transferred",
-    promoted: "Promoted",
-    graduated: "Graduated",
-    withdrawn: "Withdrawn",
-  };
-  const label = labels[endedReason ?? ""] ?? (status === "active" ? "Enrolled" : "Inactive");
-  return <span className={`tag ${status === "active" ? "tag-live" : ""}`}>{label}</span>;
+  // The directory shows only Active and Inactive. Why a student left
+  // (withdrawn, graduated, transferred) stays on their enrollment history
+  // and shows on hover here.
+  const label = status === "active" ? "Active" : "Inactive";
+  return <span className={`tag ${status === "active" ? "tag-live" : ""}`} title={endedReason}>{label}</span>;
 }
 
 function ClassesPage({ roles }: { roles: string[] }) {
@@ -1008,7 +1005,7 @@ function downloadRowsCsv(filename: string, rows: (string | number | null)[][]) {
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(20);
   const [search, setSearch] = useState('');
-  const [statusTab, setStatusTab] = useState<'all' | 'enrolled' | 'withdrawn' | 'inactive'>('all');
+  const [statusTab, setStatusTab] = useState<'all' | 'active' | 'inactive'>('all');
   const [yearFilter, setYearFilter] = useState('');
   const [panel, setPanel] = useState<'none' | 'admission' | 'enroll' | 'lifecycle'>('none');
   const [profileStudentId, setProfileStudentId] = useState<string | null>(null);
@@ -1024,7 +1021,7 @@ function downloadRowsCsv(filename: string, rows: (string | number | null)[][]) {
   };
   const params = useMemo(() => ({
     ...baseParams,
-    ...(canManage && statusTab !== 'enrolled' ? { includeArchived: true } : {}),
+    ...(canManage && statusTab !== 'active' ? { includeArchived: true } : {}),
     limit: pageSize,
     offset: page * pageSize,
   }), [canManage, classId, effectiveSection, statusTab, page, pageSize, search]);
@@ -1041,16 +1038,13 @@ function downloadRowsCsv(filename: string, rows: (string | number | null)[][]) {
   const enrolledCount = canManage ? (activeTotals.data?.total ?? 0) : (students.data?.total ?? 0);
   const allCount = canManage ? (allTotals.data?.total ?? 0) : (students.data?.total ?? 0);
   const archivedRows = useGetStudents(
-    canManage && statusTab !== 'enrolled' ? { ...baseParams, includeArchived: true, limit: 200 } : { ...baseParams, limit: 1 },
-    { query: { enabled: canManage && statusTab !== 'enrolled', queryKey: ['students-archived-scan', statusTab, baseParams] } },
+    canManage && statusTab !== 'active' ? { ...baseParams, includeArchived: true, limit: 200 } : { ...baseParams, limit: 1 },
+    { query: { enabled: canManage && statusTab !== 'active', queryKey: ['students-archived-scan', statusTab, baseParams] } },
   );
-  const withdrawnCount = canManage && statusTab !== 'enrolled'
-    ? (archivedRows.data?.items ?? []).filter(s => s.status === 'disabled' && s.endedReason === 'withdrawn').length
+  const inactiveCount = canManage && statusTab !== 'active'
+    ? (archivedRows.data?.items ?? []).filter(s => s.status === 'disabled').length
     : 0;
-  const inactiveCount = canManage && statusTab !== 'enrolled'
-    ? (archivedRows.data?.items ?? []).filter(s => s.status === 'disabled' && s.endedReason !== 'withdrawn').length
-    : 0;
-  const totalCount = statusTab === 'all' ? allCount : statusTab === 'enrolled' ? enrolledCount : statusTab === 'withdrawn' ? withdrawnCount : inactiveCount;
+  const totalCount = statusTab === 'all' ? allCount : statusTab === 'active' ? enrolledCount : inactiveCount;
   const filterError = sections.error || (canManage ? classes.error : null);
   const filtersLoading = sections.isLoading || (canManage && classes.isLoading);
   const activeChips = [
@@ -1062,13 +1056,13 @@ function downloadRowsCsv(filename: string, rows: (string | number | null)[][]) {
   ];
   const rows = (students.data?.items ?? []).filter(student => {
     if (yearFilter && student.academicYear !== yearFilter) return false;
-    if (statusTab === 'withdrawn' && !(student.status === 'disabled' && student.endedReason === 'withdrawn')) return false;
-    if (statusTab === 'inactive' && !(student.status === 'disabled' && student.endedReason !== 'withdrawn')) return false;
+    if (statusTab === 'active' && student.status !== 'active') return false;
+    if (statusTab === 'inactive' && student.status !== 'disabled') return false;
     return true;
   });
   const exportCsv = () => downloadRowsCsv(`students-${statusTab}.csv`, [
     ['Student', 'Admission No.', 'Class', 'Section', 'Academic Year', 'Status'],
-    ...rows.map(s => [s.name, s.admissionNo, s.className ?? '', s.sectionName, s.academicYear, s.status === 'active' ? 'Enrolled' : (s.endedReason ?? 'Inactive')]),
+    ...rows.map(s => [s.name, s.admissionNo, s.className ?? '', s.sectionName, s.academicYear, s.status === 'active' ? 'Active' : 'Inactive']),
   ]);
   const tabButton = (kind: typeof statusTab, label: string, count: number) => (
     <button type="button" className={`students-tab ${statusTab === kind ? 'students-tab-active' : ''}`} onClick={() => { setStatusTab(kind); setPage(0); }}>
@@ -1097,8 +1091,7 @@ function downloadRowsCsv(filename: string, rows: (string | number | null)[][]) {
 
     {canManage && <div className="students-v2-stats">
       <div className="students-v2-stat"><span className="students-v2-stat-icon v2-green"><Users size={18} /></span><div><span>Total Students</span><strong>{allCount}</strong></div><em className="v2-chip-green">{allCount ? Math.round((enrolledCount / Math.max(1, allCount)) * 100) + '%' : '—'}</em></div>
-      <div className="students-v2-stat"><span className="students-v2-stat-icon v2-green"><Check size={18} /></span><div><span>Enrolled</span><strong>{enrolledCount}</strong></div></div>
-      <div className="students-v2-stat"><span className="students-v2-stat-icon v2-amber"><UserRound size={18} /></span><div><span>Withdrawn</span><strong>{withdrawnCount}</strong></div></div>
+      <div className="students-v2-stat"><span className="students-v2-stat-icon v2-green"><Check size={18} /></span><div><span>Active</span><strong>{enrolledCount}</strong></div></div>
       <div className="students-v2-stat"><span className="students-v2-stat-icon v2-red"><Activity size={18} /></span><div><span>Inactive</span><strong>{inactiveCount}</strong></div></div>
     </div>}
 
@@ -1142,8 +1135,7 @@ function downloadRowsCsv(filename: string, rows: (string | number | null)[][]) {
             <h2 className="students-v2-directory-title">Student Directory</h2>
             <div className="students-v2-tabs">
               {tabButton('all', 'All Students', allCount)}
-              {tabButton('enrolled', 'Enrolled', enrolledCount)}
-              {canManage && tabButton('withdrawn', 'Withdrawn', withdrawnCount)}
+              {tabButton('active', 'Active', enrolledCount)}
               {canManage && tabButton('inactive', 'Inactive', inactiveCount)}
             </div>
             {canManage && <button type="button" className="btn btn-muted min-h-8 px-3 text-xs" onClick={exportCsv}><Download size={13} /> Export</button>}
