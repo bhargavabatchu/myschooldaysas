@@ -711,7 +711,14 @@ function DashboardPage({ roles, userName, requestedAcademicYear }: { roles: stri
           <div className="dashboard-ref-card">
             <h2 className="dashboard-ref-title">Student Attendance</h2>
             {adminInsights.attendanceToday.attendancePercent === null ? (
-              <div className="dashboard-chart-empty">No attendance recorded today yet.<button type="button" className="btn btn-muted min-h-8 mt-3" onClick={() => overview.refetch()}>Refresh</button></div>
+              <div className="dashboard-chart-empty">
+                No attendance has been marked yet today.
+                {timetable.data?.items?.length
+                  ? <><br /><span className="mt-1 inline-block">{timetable.data.items.length} period{timetable.data.items.length === 1 ? ' is' : 's are'} scheduled across the school today.</span></>
+                  : null}
+                <button type="button" className="btn btn-muted min-h-8 mt-3" onClick={() => overview.refetch()}>Refresh</button>
+                <Link href="/attendance" className="dashboard-text-link mt-2 flex justify-center">Open today’s register <ArrowRight size={13} /></Link>
+              </div>
             ) : (() => {
               const present = adminInsights.attendanceToday.presentStudents;
               const absent = Math.max(0, adminInsights.attendanceToday.markedStudents - present);
@@ -756,14 +763,14 @@ function DashboardPage({ roles, userName, requestedAcademicYear }: { roles: stri
 
           <div className="dashboard-ref-card">
             <h2 className="dashboard-ref-title">Joiners &amp; leavers — 12 months</h2>
-            {trends.data?.series?.length ? <ResponsiveContainer width="100%" height={170}>
+            {!!trends.data && trends.data.series.length >= 3 ? <ResponsiveContainer width="100%" height={170}>
               <AreaChart data={trends.data.series} margin={{ top: 6, right: 8, left: -20, bottom: 0 }}>
                 <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#7d877f' }} tickFormatter={(m: string) => `${m.slice(5)}/${m.slice(2, 4)}`} interval="preserveStartEnd" axisLine={false} tickLine={false} />
                 <ChartTooltip cursor={{ stroke: '#d9d3c1' }} contentStyle={{ borderRadius: 10, border: '1px solid #e3e1d8', fontSize: 12 }} formatter={(value: number, name) => [value, name === 'joiners' ? 'Joiners' : 'Leavers']} />
                 <Area type="monotone" dataKey="joiners" stroke="#2e8b70" strokeWidth={2} fill="#2e8b70" fillOpacity={0.14} />
                 <Area type="monotone" dataKey="leavers" stroke="#b94f47" strokeWidth={2} fill="#b94f47" fillOpacity={0.1} />
               </AreaChart>
-            </ResponsiveContainer> : <div className="dashboard-chart-empty">No enrollment activity yet.</div>}
+            </ResponsiveContainer> : <div className="dashboard-chart-empty">Enrollment history starts {trends.data?.series?.length ? 'this term' : 'when the school year begins'} — the trend appears once three months are recorded.</div>}
             <Link href="/admin/reports" className="dashboard-text-link">Full report <ArrowRight size={13} /></Link>
           </div>
         </section>}
