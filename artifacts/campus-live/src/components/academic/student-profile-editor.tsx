@@ -230,10 +230,10 @@ export function StudentProfileEditor({
   }
 
   if (profileQuery.isLoading) {
-    return <div className="surface mt-5 p-5 text-sm text-[hsl(var(--muted-foreground))]" role="status">Loading student profile…</div>;
+    return <div data-testid="student-profile-editor" className="surface mt-5 p-5 text-sm text-[hsl(var(--muted-foreground))]" role="status">Loading student profile…</div>;
   }
   if (profileQuery.isError || !profileQuery.data) {
-    return <div className="surface mt-5 p-5">
+    return <div data-testid="student-profile-editor" className="surface mt-5 p-5">
       <div className="flex items-start justify-between gap-3">
         <p className="m-0 text-sm text-[hsl(var(--destructive))]" role="alert">{errorMessage(profileQuery.error)}</p>
         <button type="button" className="btn btn-muted min-h-9 px-3" onClick={onClose} aria-label="Close student profile"><X size={16}/></button>
@@ -243,7 +243,7 @@ export function StudentProfileEditor({
 
   const { data } = profileQuery;
   return (
-    <section className="surface mt-5 p-4 md:p-5" aria-labelledby="student-profile-heading">
+    <section data-testid="student-profile-editor" className="surface mt-5 p-4 md:p-5" aria-labelledby="student-profile-heading">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[hsl(var(--border))] pb-4">
         <div>
           <p className="mb-1 text-[10px] font-bold uppercase tracking-[.14em] text-[hsl(var(--muted-foreground))]">Student profile</p>
