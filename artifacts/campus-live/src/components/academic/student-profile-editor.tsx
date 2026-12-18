@@ -7,11 +7,12 @@ import {
   getGetStudentProfileQueryKey,
   useDeleteStudentPhoto,
   useGetStudentProfile,
+  useResetPassword,
   useUpdateStudentPhoto,
   useUpdateStudentProfile,
 } from "@workspace/api-client-react";
-import type { StudentProfileFields, StudentProfileResponse } from "@workspace/api-client-react";
-import { Camera, Save, Trash2, X } from "lucide-react";
+import type { StudentProfileFields, StudentProfileResponse, TemporaryPasswordResult } from "@workspace/api-client-react";
+import { Camera, KeyRound, Save, Trash2, X } from "lucide-react";
 import { StudentEnrollmentManager } from "./student-enrollment-manager";
 import { usePhotoObjectUrl } from "./use-photo-object-url";
 import { getAccessToken } from "../../auth-token";
@@ -30,6 +31,51 @@ const emptyProfile: StudentProfileFields = {
 };
 
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : "Could not save the profile.";
+
+// Administrators reset a student's password here. The new temporary password
+// is shown once and expires in seven days; the student must set their own at
+// the next sign-in.
+function ResetPasswordControl({ studentId }: { studentId: string }) {
+  const [result, setResult] = useState<TemporaryPasswordResult | null>(null);
+  const reset = useResetPassword({
+    mutation: {
+      onSuccess: (issued) => {
+        setResult(issued);
+        window.setTimeout(() => setResult(null), 10 * 60 * 1000);
+      },
+    },
+  });
+  return (
+    <div className="mt-4 rounded-xl border border-[hsl(var(--border))] p-3 md:p-4" data-testid="student-reset-password">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="m-0 text-xs font-bold">Password</h3>
+          <p className="mb-0 mt-1 text-xs text-[hsl(var(--muted-foreground))]">Issue a fresh temporary password if the student forgot theirs or the old one expired.</p>
+        </div>
+        <button
+          type="button"
+          className="btn btn-muted min-h-9 px-3 text-xs"
+          disabled={reset.isPending}
+          onClick={() => { setResult(null); if (window.confirm("Issue a new temporary password for this student? Their current one stops working.")) reset.mutate({ userId: studentId }); }}
+        >
+          <KeyRound size={14}/>{reset.isPending ? "Issuing…" : "Reset password"}
+        </button>
+      </div>
+      {result && (
+        <div className="mt-3 rounded-lg border border-[hsl(var(--brand-accent))] bg-[hsl(var(--accent)/.14)] p-3">
+          <p className="m-0 text-xs font-bold">New temporary password — shown once. Copy it now.</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <code className="rounded bg-[hsl(var(--card))] px-2.5 py-1.5 text-sm font-extrabold tracking-wide">{result.temporaryPassword}</code>
+            <button type="button" className="btn btn-muted min-h-8 px-2 text-[11px]" onClick={() => void navigator.clipboard.writeText(result.temporaryPassword)}>Copy</button>
+            <span className="text-[11px] text-[hsl(var(--muted-foreground))]">Expires {new Date(result.expiresAt).toLocaleString("en-IN")}</span>
+          </div>
+          <p className="mb-0 mt-2 text-[11px] text-[hsl(var(--muted-foreground))]">The student signs in with their email and this password, then sets their own.</p>
+        </div>
+      )}
+      {reset.isError && <p role="alert" className="mb-0 mt-2 text-xs text-[hsl(var(--destructive))]">{errorMessage(reset.error)}</p>}
+    </div>
+  );
+}
 
 // Administrators add, replace, or remove a student's photo here. The photo
 // is private, so it is fetched with the bearer token rather than an <img src>.
@@ -225,6 +271,8 @@ export function StudentProfileEditor({
       </div>
 
       <StudentPhotoControl studentId={studentId} photoUrl={data.photoUrl} studentName={data.name} />
+
+      <ResetPasswordControl studentId={studentId} />
 
       <div className="mt-4 border-b border-[hsl(var(--border))] pb-4">
         <h3 className="m-0 text-xs font-bold">Enrollment history</h3>
