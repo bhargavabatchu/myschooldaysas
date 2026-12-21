@@ -38,7 +38,7 @@ import {
   profileToUser,
 } from './lib/supabase';
 import { ClassroomScreen } from '@/components/classroom/classroom-screen';
-import { ResponsiveContainer, AreaChart, Area, XAxis, Tooltip as ChartTooltip, PieChart, Pie, Cell } from 'recharts';
+import { ResponsiveContainer, AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip as ChartTooltip, PieChart, Pie, Cell } from 'recharts';
 import { PublicHomePage, VisitorHomeGate } from '@/components/public-home';
 import { PayrollPage } from '@/components/admin/payroll-page';
 import { ReportsPage } from '@/components/admin/reports-page';
@@ -776,8 +776,25 @@ function DashboardPage({ roles, userName, requestedAcademicYear }: { roles: stri
                 { name: 'Outstanding', value: outstanding, color: '#b94f47' },
               ].filter((s) => s.value > 0);
               const percent = total > 0 ? Math.round((collected / total) * 100) : null;
+              const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+              const trend = (adminInsights.fees.collectionTrend ?? []).map(m => ({
+                label: monthNames[Number(m.month.slice(5, 7)) - 1] ?? m.month,
+                collected: m.collectedPaise,
+              }));
               return (
                 <>
+                  {trend.length > 0 && (
+                    <div className="dashboard-ref-monthly" aria-label="Collected per month">
+                      <ResponsiveContainer width="100%" height={140}>
+                        <BarChart data={trend} margin={{ top: 4, right: 4, left: -22, bottom: 0 }}>
+                          <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#7d877f' }} axisLine={false} tickLine={false} />
+                          <YAxis tick={{ fontSize: 10, fill: '#7d877f' }} tickFormatter={(v: number) => v >= 100000 ? String(Math.round(v / 100000)) + "L" : v >= 1000 ? String(Math.round(v / 1000)) + "K" : String(v)} axisLine={false} tickLine={false} width={40} />
+                          <ChartTooltip cursor={{ fill: 'rgba(46, 139, 112, .08)' }} contentStyle={{ borderRadius: 10, border: '1px solid #e3e1d8', fontSize: 12 }} formatter={(value: number) => [formatRupees(value), 'Collected']} />
+                          <Bar dataKey="collected" fill="#2e8b70" radius={[5, 5, 0, 0]} maxBarSize={34} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
                   <div className="dashboard-ref-donut">
                     <ResponsiveContainer width="100%" height={150}>
                       <PieChart>

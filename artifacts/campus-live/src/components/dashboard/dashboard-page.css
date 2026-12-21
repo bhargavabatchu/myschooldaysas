@@ -1283,6 +1283,7 @@
 .dashboard-ref-card { background: #fffdf8; border: 1px solid #e3e1d8; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
 .dashboard-ref-title { font-family: Manrope, sans-serif; font-size: 16px; font-weight: 800; margin: 0; color: #23352f; }
 .dashboard-ref-donut { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.dashboard-ref-monthly { border: 1px solid hsl(var(--border)); border-radius: 12px; background: hsl(var(--background)); padding: 10px 12px 4px; }
 .dashboard-ref-legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 18px; font-size: 12px; font-weight: 600; color: #35473f; }
 .dashboard-ref-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; }
 .dashboard-ref-fees { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
