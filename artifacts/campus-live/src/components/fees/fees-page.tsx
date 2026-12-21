@@ -1,6 +1,12 @@
 "use client";
 
 import { type FormEvent, useEffect, useState } from "react";
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
+  }
+}
 import { Link, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, CreditCard, Percent, Search, X } from "lucide-react";
@@ -22,6 +28,7 @@ import {
   type FeeInvoice,
 } from "@workspace/api-client-react";
 import { SCHOOL_NAME } from "@/lib/branding";
+import { getAccessToken } from "../../auth-token";
 import { ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { onlinePaymentsEnabled } from "@/lib/features";
 import { AcademicYearSelect } from "@/components/academic/academic-year-select";
@@ -36,6 +43,29 @@ import {
 import { FeeConcessionEditor } from "./fee-concession-editor";
 import { FeePaymentRecorder } from "./fee-payment-recorder";
 import { FeeCollectionReport } from "./fee-collection-report";
+type RazorpayCheckout = new (options: Record<string, unknown>) => { open: () => void };
+
+function loadRazorpayCheckout(): Promise<RazorpayCheckout> {
+  if (window.Razorpay) return Promise.resolve(window.Razorpay);
+  return new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = () => resolve(window.Razorpay as RazorpayCheckout);
+    script.onerror = () => resolve(window.Razorpay as RazorpayCheckout);
+    document.body.appendChild(script);
+  });
+}
+
+async function apiPost(path: string, token: string | null, body?: unknown) {
+  const response = await fetch(path, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { Authorization: token ? 'Bearer ' + token : '', 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const json = await response.json().catch(() => ({}));
+  return { ok: response.ok, status: response.status, json: json as Record<string, unknown> & { error?: { message?: string } } };
+}
 import './school-work-pages.css';
 
 const adminRoles = ["super_admin", "org_admin", "campus_admin"];
@@ -217,6 +247,63 @@ export function FeesPage({ roles }: FeesPageProps) {
       onError: (error) => setNotice(error.message || "Payment could not be completed."),
     },
   });
+  const [payingInvoiceId, setPayingInvoiceId] = useState<string | null>(null);
+
+  // Razorpay checkout: order first, then the payment window, then server-side verification.
+  async function startPayment(invoice: { id: string; invoiceNumber: string }) {
+    const token = getAccessToken();
+    setPayingInvoiceId(invoice.id);
+    try {
+      const orderResponse = await apiPost(`/api/fees/invoices/${invoice.id}/payment-order`, token);
+      if (orderResponse.json.status === 'paid') {
+        setNotice(`This invoice was already paid. Receipt ${String(orderResponse.json.receiptNumber)} is ready.`);
+        await queryClient.invalidateQueries({ queryKey: getGetMyFeeInvoicesQueryKey() });
+        return;
+      }
+      if (!orderResponse.ok) {
+        // Environments without Razorpay keys fall back to the mock
+        // payment endpoint so the flow stays testable in development.
+        if (orderResponse.status === 503) {
+          pay.mutate({ invoiceId: invoice.id });
+          return;
+        }
+        setNotice(String(orderResponse.json.error?.message || 'Payment could not be started.'));
+        return;
+      }
+      const RazorpayCheckout = await loadRazorpayCheckout();
+      const checkout = new RazorpayCheckout({
+        key: String(orderResponse.json.keyId),
+        order_id: String(orderResponse.json.orderId),
+        amount: Number(orderResponse.json.amountPaise),
+        currency: 'INR',
+        name: SCHOOL_NAME,
+        description: invoice.invoiceNumber,
+        theme: { color: '#21483b' },
+        handler: async (response: Record<string, string>) => {
+          const verify = await apiPost(`/api/fees/invoices/${invoice.id}/payment-verify`, token, {
+            razorpayOrderId: response.razorpay_order_id,
+            razorpayPaymentId: response.razorpay_payment_id,
+            razorpaySignature: response.razorpay_signature,
+          });
+          if (!verify.ok) {
+            setNotice(String(verify.json.error?.message || 'The payment could not be verified. Contact the school office.'));
+            return;
+          }
+          setNotice('Payment complete. Receipt ' + String(verify.json.receiptNumber) + ' is ready.');
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: getGetMyFeeInvoicesQueryKey() }),
+            queryClient.invalidateQueries({ queryKey: getGetFeeCollectionsQueryKey() }),
+            queryClient.invalidateQueries({ queryKey: getGetDashboardOverviewQueryKey() }),
+          ]);
+        },
+        modal: { ondismiss: () => setPayingInvoiceId(null) },
+      });
+      checkout.open();
+    } catch {
+      setPayingInvoiceId(null);
+      setNotice('Payment could not be started. Check your connection and try again.');
+    }
+  }
 
   function submitInvoices(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -658,7 +745,7 @@ export function FeesPage({ roles }: FeesPageProps) {
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                       {onlinePaymentsEnabled && invoice.canPay && invoice.status === "unpaid" && (
-                        <button className="btn btn-primary" disabled={pay.isPending} onClick={() => pay.mutate({ invoiceId: invoice.id })}>
+                        <button className="btn btn-primary" disabled={payingInvoiceId === invoice.id} onClick={() => void startPayment(invoice)}>
                           {pay.isPending ? "Processing…" : "Pay now"}
                         </button>
                       )}

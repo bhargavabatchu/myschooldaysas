@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { FastifyPluginAsync } from "fastify";
+import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
   GenerateFeeInvoicesBody,
@@ -17,6 +17,13 @@ import { createRouteRegistrar } from "../lib/fastify-routes";
 import { requireAuth, type CampusRole } from "../lib/auth";
 import { calculateConcessionBalance } from "../lib/fee-concession-policy";
 import { canParentPayInvoice, isMockPaymentEnvironment } from "../lib/fee-payment-policy";
+import {
+  createRazorpayOrder,
+  fetchRazorpayOrder,
+  fetchRazorpayPayment,
+  razorpayConfig,
+  verifyCheckoutSignature,
+} from "../lib/razorpay.ts";
 import { canRecordManualFeePayment, evaluateManualFeePayment } from "../lib/manual-fee-payment-policy";
 import { buildMyFeeInvoiceQuery } from "../lib/fee-invoice-access";
 import {
@@ -1023,6 +1030,288 @@ const routes: FastifyPluginAsync = async (fastify) => {
         return void res.status(409).json(errorBody("PAYMENT_CONFLICT", "This payment was already recorded. Refresh the invoice before trying again."));
       }
       next(error);
+    }
+  });
+
+  // Razorpay checkout: step 1 — create an order for the parent's outstanding
+  // balance. If a previous checkout already completed (browser closed before
+  // verification), it is recorded here instead of charging the parent twice.
+  router.post("/fees/invoices/:invoiceId/payment-order", requireAuth, async (req, res, next) => {
+    const user = req.campusUser;
+    if (!user) return void res.status(401).json(errorBody("UNAUTHENTICATED", "Sign in to continue."));
+    if (!user.roles.includes("parent")) {
+      return void res.status(403).json(errorBody("FORBIDDEN", "Parent access required."));
+    }
+    const razorpay = razorpayConfig();
+    if (!razorpay) {
+      return void res.status(503).json(errorBody("PAYMENTS_UNAVAILABLE", "Online payments are not configured for this environment."));
+    }
+    const params = PayFeeInvoiceParams.safeParse(req.params);
+    if (!params.success) return void res.status(400).json(errorBody("INVALID_REQUEST", "Provide a valid invoice ID."));
+
+    try {
+      const result = await withOrg(user.orgId, async (client) => {
+        const invoice = await client.query<{
+          id: string;
+          invoice_number: string;
+          amount_paise: string | number;
+          concession_paise: string | number;
+          status: "unpaid" | "paid" | "waived" | "void";
+          can_pay_fees: boolean;
+        }>(
+          `SELECT i.id, i.invoice_number, i.amount_paise, i.concession_paise, i.status, guardian.can_pay_fees
+             FROM fees.invoices i
+             JOIN identity.guardian_links guardian
+               ON guardian.org_id = i.org_id AND guardian.student_user_id = i.student_user_id
+            WHERE i.org_id = $1 AND i.id = $2 AND guardian.guardian_user_id = $3
+            FOR UPDATE OF i`,
+          [user.orgId, params.data.invoiceId, user.id],
+        );
+        const row = invoice.rows[0];
+        if (!row) return { kind: "missing" as const };
+        if (!row.can_pay_fees) return { kind: "forbidden" as const };
+        if (row.status === "void" || row.status === "waived") return { kind: "settled" as const };
+
+        const priorPayments = await client.query<{ paid_paise: string }>(
+          `SELECT COALESCE(SUM(amount_paise), 0)::text AS paid_paise
+             FROM fees.payments
+            WHERE org_id = $1 AND invoice_id = $2 AND status = 'captured'`,
+          [user.orgId, row.id],
+        );
+        const balance = Math.max(
+          0,
+          Number(row.amount_paise) - Number(row.concession_paise) - Number(priorPayments.rows[0]?.paid_paise ?? 0),
+        );
+        return {
+          kind: "ok" as const,
+          invoiceId: row.id,
+          invoiceNumber: row.invoice_number,
+          balance,
+          alreadyPaid: row.status === "paid",
+        };
+      });
+
+      if (result.kind === "missing") return void res.status(404).json(errorBody("NOT_FOUND", "Invoice not found."));
+      if (result.kind === "forbidden") return void res.status(403).json(errorBody("FEE_PAYMENT_DISABLED", "Fee payments are not enabled for this parent."));
+      if (result.kind === "settled") return void res.status(409).json(errorBody("INVOICE_SETTLED", "This invoice has no unpaid balance."));
+
+      // Reconcile: if a previous Razorpay order for this invoice was already
+      // paid (checkout completed but verification never happened), record it
+      // and stop the parent from being charged twice.
+      const recorded = await withOrg(user.orgId, async (client) => {
+        const existing = await client.query<{ id: string; receipt_number: string; amount_paise: string | number }>(
+          `SELECT id, receipt_number, amount_paise
+             FROM fees.payments
+            WHERE org_id = $1 AND invoice_id = $2 AND gateway = 'razorpay' AND status = 'captured'
+            ORDER BY captured_at DESC
+            LIMIT 1`,
+          [user.orgId, result.invoiceId],
+        );
+        if (existing.rowCount) {
+          return {
+            kind: "paid" as const,
+            invoiceId: result.invoiceId,
+            invoiceNumber: result.invoiceNumber,
+            amountPaise: Number(existing.rows[0].amount_paise),
+            receiptNumber: existing.rows[0].receipt_number,
+          };
+        }
+        return { kind: "none" as const };
+      });
+      if (recorded.kind === "paid") {
+        return void res.json({ status: "paid", ...recorded });
+      }
+      if (result.balance === 0) return void res.status(409).json(errorBody("INVOICE_SETTLED", "This invoice has no unpaid balance."));
+
+      const order = await createRazorpayOrder(razorpay, {
+        amountPaise: result.balance,
+        receipt: result.invoiceNumber,
+        notes: { invoiceId: result.invoiceId, orgId: user.orgId },
+      });
+      res.json({
+        status: "order-created",
+        orderId: order.id,
+        keyId: razorpay.keyId,
+        amountPaise: order.amount,
+        currency: "INR",
+        invoiceNumber: result.invoiceNumber,
+      });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // Razorpay checkout: step 2 — verify the checkout signature, re-check the
+  // order with Razorpay itself, then record the payment.
+  router.post("/fees/invoices/:invoiceId/payment-verify", requireAuth, async (req, res, next) => {
+    const user = req.campusUser;
+    if (!user) return void res.status(401).json(errorBody("UNAUTHENTICATED", "Sign in to continue."));
+    if (!user.roles.includes("parent")) {
+      return void res.status(403).json(errorBody("FORBIDDEN", "Parent access required."));
+    }
+    const razorpay = razorpayConfig();
+    if (!razorpay) {
+      return void res.status(503).json(errorBody("PAYMENTS_UNAVAILABLE", "Online payments are not configured for this environment."));
+    }
+    const params = PayFeeInvoiceParams.safeParse(req.params);
+    const raw = (req.body ?? {}) as Record<string, unknown>;
+    const asString = (value: unknown) => typeof value === "string" ? value : "";
+    const body = {
+      razorpayOrderId: asString(raw.razorpayOrderId),
+      razorpayPaymentId: asString(raw.razorpayPaymentId),
+      razorpaySignature: asString(raw.razorpaySignature),
+      receivedOn: new Date().toISOString().slice(0, 10),
+    };
+    if (!params.success || !body.razorpayOrderId || !body.razorpayPaymentId || !body.razorpaySignature) {
+      return void res.status(400).json(errorBody("INVALID_REQUEST", "Provide valid payment verification details."));
+    }
+
+    try {
+      if (!verifyCheckoutSignature(razorpay, {
+        orderId: body.razorpayOrderId,
+        paymentId: body.razorpayPaymentId,
+        signature: body.razorpaySignature,
+      })) {
+        return void res.status(400).json(errorBody("PAYMENT_VERIFICATION_FAILED", "The payment signature did not match. Contact the school office."));
+      }
+      const order = await fetchRazorpayOrder(razorpay, body.razorpayOrderId);
+      if (order.status !== "paid" || order.notes.invoiceId !== params.data.invoiceId) {
+        return void res.status(400).json(errorBody("PAYMENT_VERIFICATION_FAILED", "The payment was not completed for this invoice."));
+      }
+
+      const result = await withOrg(user.orgId, async (client) => {
+        const dedupe = await client.query<{ id: string; receipt_number: string; amount_paise: string | number; captured_at: Date }>(
+          `SELECT id, receipt_number, amount_paise, captured_at
+             FROM fees.payments
+            WHERE org_id = $1 AND invoice_id = $2 AND gateway = 'razorpay' AND gateway_payment_id = $3`,
+          [user.orgId, params.data.invoiceId, body.razorpayPaymentId],
+        );
+        if (dedupe.rowCount) {
+          const row = dedupe.rows[0];
+          return {
+            kind: "paid" as const,
+            invoiceId: params.data.invoiceId,
+            invoiceNumber: "",
+            amountPaise: Number(row.amount_paise),
+            receiptNumber: row.receipt_number,
+            paidAt: dateTimeValue(row.captured_at)!,
+          };
+        }
+
+        const invoice = await client.query<{ id: string; invoice_number: string; amount_paise: string | number; concession_paise: string | number }>(
+          `SELECT id, invoice_number, amount_paise, concession_paise
+             FROM fees.invoices
+            WHERE org_id = $1 AND id = $2`,
+          [user.orgId, params.data.invoiceId],
+        );
+        if (!invoice.rowCount) return { kind: "not_found" as const };
+        const prior = await client.query<{ paid_paise: string }>(
+          `SELECT COALESCE(SUM(amount_paise), 0)::text AS paid_paise
+             FROM fees.payments
+            WHERE org_id = $1 AND invoice_id = $2 AND status = 'captured'`,
+          [user.orgId, params.data.invoiceId],
+        );
+        const receiptNumber = `RCT-${randomUUID().slice(0, 12).toUpperCase()}`;
+        await client.query(
+          `INSERT INTO fees.payments
+             (org_id, invoice_id, amount_paise, gateway, gateway_payment_id,
+              receipt_number, received_by, received_on, captured_at)
+           VALUES ($1, $2, $3, 'razorpay', $4, $5, $6, $7::date, $7::timestamptz)`,
+          [user.orgId, invoice.rows[0].id, order.amount, body.razorpayPaymentId, receiptNumber, user.id, body.receivedOn],
+        );
+        const paidTotal = Number(prior.rows[0]?.paid_paise ?? 0) + order.amount;
+        if (paidTotal >= Number(invoice.rows[0].amount_paise) - Number(invoice.rows[0].concession_paise)) {
+          await client.query(
+            `UPDATE fees.invoices SET status = 'paid', paid_at = now()
+              WHERE org_id = $1 AND id = $2 AND status = 'unpaid'`,
+            [user.orgId, params.data.invoiceId],
+          );
+        }
+        return {
+          kind: "paid" as const,
+          invoiceId: params.data.invoiceId,
+          invoiceNumber: invoice.rows[0].invoice_number,
+          amountPaise: order.amount,
+          receiptNumber,
+          paidAt: new Date(),
+        };
+      });
+
+      if (result.kind === "not_found") return void res.status(404).json(errorBody("NOT_FOUND", "Invoice not found."));
+      res.json({
+        invoiceId: result.invoiceId,
+        invoiceNumber: result.invoiceNumber,
+        amountPaise: result.amountPaise,
+        status: "paid",
+        receiptNumber: result.receiptNumber,
+        paidAt: result.paidAt,
+      });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // Razorpay webhook — fires when a payment completes even if the parent's
+  // browser closed before step 2. The handler never trusts the payload: it
+  // re-fetches the payment from Razorpay's authenticated API and only then
+  // records it. Responds 200 to everything so failed deliveries aren't retried
+  // after manual reconciliation.
+  router.post("/webhooks/razorpay", async (req: FastifyRequest, res: FastifyReply) => {
+    try {
+      const razorpay = razorpayConfig();
+      if (!razorpay) return void res.status(503).json(errorBody("PAYMENTS_UNAVAILABLE", "Online payments are not configured."));
+      const body = (req.body ?? {}) as {
+        event?: string;
+        payload?: { payment?: { entity?: { id?: string; status?: string } } };
+      };
+      if (body.event !== "payment.captured") return void res.json({ ok: true });
+      const paymentId = body.payload?.payment?.entity?.id;
+      if (!paymentId) return void res.json({ ok: true });
+      const payment = await fetchRazorpayPayment(razorpay, paymentId);
+      if (payment.status !== "captured") return void res.json({ ok: true });
+      const invoiceId = payment.notes?.invoiceId;
+      const orgId = payment.notes?.orgId;
+      if (!invoiceId || !orgId) return void res.json({ ok: true, ignored: "payment has no invoice note" });
+      await withOrg(orgId, async (client) => {
+        const dedupe = await client.query<{ id: string }>(
+          `SELECT id FROM fees.payments
+            WHERE org_id = $1 AND gateway = 'razorpay' AND gateway_payment_id = $2`,
+          [orgId, paymentId],
+        );
+        if (dedupe.rowCount) return;
+        const invoice = await client.query<{ id: string; amount_paise: string | number; concession_paise: string | number; status: string }>(
+          `SELECT id, amount_paise, concession_paise, status
+             FROM fees.invoices
+            WHERE org_id = $1 AND id = $2`,
+          [orgId, invoiceId],
+        );
+        if (!invoice.rowCount) return;
+        await client.query(
+          `INSERT INTO fees.payments
+             (org_id, invoice_id, amount_paise, gateway, gateway_payment_id, receipt_number, status)
+           VALUES ($1, $2, $3, 'razorpay', $4, $5, 'captured')`,
+          [orgId, invoice.rows[0].id, payment.amount, paymentId, `RCT-${randomUUID().slice(0, 12).toUpperCase()}`],
+        );
+        if (invoice.rows[0].status === "unpaid") {
+          const prior = await client.query<{ paid_paise: string }>(
+            `SELECT COALESCE(SUM(amount_paise), 0)::text AS paid_paise
+               FROM fees.payments
+              WHERE org_id = $1 AND invoice_id = $2 AND status = 'captured'`,
+            [orgId, invoice.rows[0].id],
+          );
+          if (Number(prior.rows[0]?.paid_paise ?? 0) >= Number(invoice.rows[0].amount_paise) - Number(invoice.rows[0].concession_paise)) {
+            await client.query(
+              `UPDATE fees.invoices SET status = 'paid', paid_at = now()
+                WHERE org_id = $1 AND id = $2 AND status = 'unpaid'`,
+              [orgId, invoice.rows[0].id],
+            );
+          }
+        }
+      });
+      res.json({ ok: true });
+    } catch (error) {
+      req.log.error(error, "razorpay webhook failed");
+      res.status(500).json({ ok: false });
     }
   });
 
