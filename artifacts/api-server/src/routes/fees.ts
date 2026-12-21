@@ -108,7 +108,7 @@ const paymentHistoryJoin = `
                  'paymentDate', TO_CHAR(recorded.received_on, 'YYYY-MM-DD'),
                  'paymentMethod', COALESCE(recorded.payment_method, recorded.gateway),
                   'paymentReference', recorded.payment_reference,
-                  'collectorName', CASE WHEN recorded.gateway = 'manual' THEN collector.name ELSE NULL END
+                  'collectorName', CASE WHEN recorded.gateway = 'manual' AND recorded.receipt_number LIKE 'IMP-%' THEN SPLIT_PART(recorded.payment_reference, ' · ', 2) WHEN recorded.gateway = 'manual' THEN collector.name ELSE NULL END
                )
                ORDER BY recorded.received_on DESC, recorded.captured_at DESC, recorded.id DESC
              ),
@@ -263,7 +263,7 @@ const routes: FastifyPluginAsync = async (fastify) => {
                   payment.amount_paise::text, payment.payment_method,
                   payment.payment_reference, payment.gateway,
                   to_char(payment.received_on, 'YYYY-MM-DD') AS received_on,
-                  CASE WHEN payment.gateway = 'manual' THEN collector.name ELSE NULL END AS collector_name
+                  CASE WHEN payment.gateway = 'manual' AND payment.receipt_number LIKE 'IMP-%' THEN SPLIT_PART(payment.payment_reference, ' · ', 2) WHEN payment.gateway = 'manual' THEN collector.name ELSE NULL END AS collector_name
              ${baseCollectionSql}
              JOIN identity.users student
                ON student.org_id = invoice.org_id AND student.id = invoice.student_user_id
@@ -1186,7 +1186,7 @@ const routes: FastifyPluginAsync = async (fastify) => {
                   invoice.description, invoice.academic_year, invoice.period, payment.amount_paise,
                   payment.captured_at, payment.received_on, payment.payment_method,
                   payment.payment_reference, payment.gateway,
-                  CASE WHEN payment.gateway = 'manual' THEN collector.name ELSE NULL END AS collector_name
+                  CASE WHEN payment.gateway = 'manual' AND payment.receipt_number LIKE 'IMP-%' THEN SPLIT_PART(payment.payment_reference, ' · ', 2) WHEN payment.gateway = 'manual' THEN collector.name ELSE NULL END AS collector_name
              FROM fees.payments payment
              JOIN fees.invoices invoice
                ON invoice.org_id = payment.org_id AND invoice.id = payment.invoice_id
