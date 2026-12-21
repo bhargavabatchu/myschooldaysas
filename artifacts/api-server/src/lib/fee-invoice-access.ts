@@ -10,7 +10,7 @@ export function buildMyFeeInvoiceQuery(
       scope,
       text: `SELECT i.id, i.student_user_id, student.name AS student_name, i.section_id,
                     i.invoice_number, i.academic_year, i.period, i.description, i.amount_paise,
-                     i.concession_paise, i.due_date, i.status, payment.paid_paise,
+                     i.concession_paise, i.due_date, i.status, true AS can_pay, payment.paid_paise,
                      payment.receipt_number, payment.paid_at, payment.payments,
                     false AS can_pay
                FROM fees.invoices i
