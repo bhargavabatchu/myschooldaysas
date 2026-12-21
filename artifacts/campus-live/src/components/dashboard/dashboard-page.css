@@ -15,7 +15,7 @@
 
 .dashboard-page {
   color: hsl(var(--foreground));
-  --dashboard-muted: hsl(var(--foreground) / .76);
+  --dashboard-muted: hsl(var(--foreground) / .92);
 }
 
 .dashboard-welcome {
@@ -282,7 +282,7 @@
 
 .dashboard-session-title {
   overflow: hidden;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -290,8 +290,8 @@
 
 .dashboard-session-meta {
   margin-top: 5px;
-  color: hsl(var(--muted-foreground));
-  font-size: 9px;
+  color: var(--dashboard-muted);
+  font-size: 11px;
 }
 
 .dashboard-session-meta span {
@@ -305,7 +305,7 @@
   justify-items: end;
   gap: 6px;
   color: hsl(var(--foreground));
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .dashboard-session-time > div {
@@ -315,7 +315,7 @@
 }
 
 .dashboard-session-time .tag {
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .dashboard-activity-heading {
@@ -1006,8 +1006,8 @@
 .admin-quick-link:focus-visible { outline: 3px solid hsl(var(--ring) / .4); outline-offset: 2px; }
 .admin-quick-icon { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: hsl(var(--secondary)); color: hsl(var(--primary)); }
 .admin-quick-copy { display: grid; min-width: 0; flex: 1; gap: 2px; }
-.admin-quick-copy strong { overflow: hidden; font-size: 11px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
-.admin-quick-copy small { color: var(--dashboard-muted); font-size: 9px; font-weight: 500; }
+.admin-quick-copy strong { overflow: hidden; font-size: 13px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.admin-quick-copy small { color: var(--dashboard-muted); font-size: 11px; font-weight: 500; }
 .admin-quick-arrow { flex: 0 0 auto; color: hsl(var(--muted-foreground)); }
 .dashboard-followup {
   display: flex;
