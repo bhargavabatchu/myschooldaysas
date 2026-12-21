@@ -849,9 +849,9 @@ const routes: FastifyPluginAsync = async (fastify) => {
       res.json({
         items: items.rows.map((row) => mapInvoice(
           row,
-          query.scope === "parent" &&
+          row.can_pay === true &&
             process.env.ENABLE_ONLINE_PAYMENTS !== "false" &&
-            canParentPayInvoice(row.can_pay === true, row.status, process.env.NODE_ENV),
+            row.status === "unpaid",
         )),
         total: items.rowCount ?? 0,
       });
@@ -1324,8 +1324,8 @@ const routes: FastifyPluginAsync = async (fastify) => {
   router.post("/fees/invoices/:invoiceId/pay", requireAuth, async (req, res, next) => {
     const user = req.campusUser;
     if (!user) return void res.status(401).json(errorBody("UNAUTHENTICATED", "Sign in to continue."));
-    if (!user.roles.includes("parent")) {
-      return void res.status(403).json(errorBody("FORBIDDEN", "Parent access required."));
+    if (!user.roles.includes("parent") && !user.roles.includes("student")) {
+      return void res.status(403).json(errorBody("FORBIDDEN", "Parent or student access required."));
     }
     if (!isMockPaymentEnvironment(process.env.NODE_ENV)) {
       return void res.status(503).json(errorBody("PAYMENTS_UNAVAILABLE", "Online payments are not configured for this environment."));
