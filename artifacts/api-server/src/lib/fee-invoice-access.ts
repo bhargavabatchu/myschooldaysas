@@ -28,7 +28,7 @@ export function buildMyFeeInvoiceQuery(
                                'paymentDate', TO_CHAR(recorded.received_on, 'YYYY-MM-DD'),
                                'paymentMethod', COALESCE(recorded.payment_method, recorded.gateway),
                                'paymentReference', recorded.payment_reference,
-                               'collectorName', CASE WHEN recorded.gateway = 'manual' THEN collector.name ELSE NULL END
+                               'collectorName', CASE WHEN recorded.gateway = 'manual' AND recorded.receipt_number LIKE 'IMP-%' THEN SPLIT_PART(recorded.payment_reference, ' · ', 2) WHEN recorded.gateway = 'manual' THEN collector.name ELSE NULL END
                              )
                              ORDER BY recorded.received_on DESC, recorded.captured_at DESC, recorded.id DESC
                            ),
@@ -71,7 +71,7 @@ export function buildMyFeeInvoiceQuery(
                              'paymentDate', TO_CHAR(recorded.received_on, 'YYYY-MM-DD'),
                              'paymentMethod', COALESCE(recorded.payment_method, recorded.gateway),
                              'paymentReference', recorded.payment_reference,
-                             'collectorName', CASE WHEN recorded.gateway = 'manual' THEN collector.name ELSE NULL END
+                             'collectorName', CASE WHEN recorded.gateway = 'manual' AND recorded.receipt_number LIKE 'IMP-%' THEN SPLIT_PART(recorded.payment_reference, ' · ', 2) WHEN recorded.gateway = 'manual' THEN collector.name ELSE NULL END
                            )
                            ORDER BY recorded.received_on DESC, recorded.captured_at DESC, recorded.id DESC
                          ),
