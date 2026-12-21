@@ -1051,25 +1051,31 @@ const routes: FastifyPluginAsync = async (fastify) => {
 
     try {
       const result = await withOrg(user.orgId, async (client) => {
+        const isStudent = user.roles.includes("student");
         const invoice = await client.query<{
           id: string;
+          student_user_id: string;
           invoice_number: string;
           amount_paise: string | number;
           concession_paise: string | number;
           status: "unpaid" | "paid" | "waived" | "void";
           can_pay_fees: boolean;
         }>(
-          `SELECT i.id, i.invoice_number, i.amount_paise, i.concession_paise, i.status, guardian.can_pay_fees
+          `SELECT i.id, i.student_user_id, i.invoice_number, i.amount_paise, i.concession_paise, i.status,
+                  COALESCE(guardian.can_pay_fees, false) AS can_pay_fees
              FROM fees.invoices i
-             JOIN identity.guardian_links guardian
+             LEFT JOIN identity.guardian_links guardian
                ON guardian.org_id = i.org_id AND guardian.student_user_id = i.student_user_id
-            WHERE i.org_id = $1 AND i.id = $2 AND guardian.guardian_user_id = $3
+            WHERE i.org_id = $1 AND i.id = $2
+              AND ($4::boolean = false OR guardian.guardian_user_id = $3 OR i.student_user_id = $3)
             FOR UPDATE OF i`,
-          [user.orgId, params.data.invoiceId, user.id],
+          [user.orgId, params.data.invoiceId, user.id, isStudent],
         );
         const row = invoice.rows[0];
         if (!row) return { kind: "missing" as const };
-        if (!row.can_pay_fees) return { kind: "forbidden" as const };
+        void isStudent;
+        // Parents pay through their guardian link; students pay their own invoices.
+        if (!row.can_pay_fees && !(isStudent && row.student_user_id === user.id)) return { kind: "forbidden" as const };
         if (row.status === "void" || row.status === "waived") return { kind: "settled" as const };
 
         const priorPayments = await client.query<{ paid_paise: string }>(
