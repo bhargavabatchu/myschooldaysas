@@ -11,8 +11,7 @@ export function buildMyFeeInvoiceQuery(
       text: `SELECT i.id, i.student_user_id, student.name AS student_name, i.section_id,
                     i.invoice_number, i.academic_year, i.period, i.description, i.amount_paise,
                      i.concession_paise, i.due_date, i.status, true AS can_pay, payment.paid_paise,
-                     payment.receipt_number, payment.paid_at, payment.payments,
-                    false AS can_pay
+                     payment.receipt_number, payment.paid_at, payment.payments
                FROM fees.invoices i
                JOIN identity.users student
                  ON student.org_id = i.org_id AND student.id = i.student_user_id
