@@ -60,7 +60,7 @@ async function apiPost(path: string, token: string | null, body?: unknown) {
   const response = await fetch(path, {
     method: 'POST',
     credentials: 'same-origin',
-    headers: { Authorization: token ? 'Bearer ' + token : '', 'Content-Type': 'application/json' },
+    headers: { Authorization: token ? 'Bearer ' + token : '', ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   const json = await response.json().catch(() => ({}));
