@@ -279,7 +279,7 @@ router.get("/dashboard/overview", requireAuth, async (req, res, next) => {
           `SELECT to_char(months.month_start, 'YYYY-MM') AS month,
                   COALESCE(SUM(payment.amount_paise), 0)::text AS collected_paise
              FROM generate_series(
-                    date_trunc('month', now()) - interval '5 months',
+                    date_trunc('month', now()) - interval '11 months',
                     date_trunc('month', now()),
                     interval '1 month'
                   ) AS months(month_start)
